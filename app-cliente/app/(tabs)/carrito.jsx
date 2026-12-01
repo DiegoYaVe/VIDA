@@ -5,7 +5,7 @@
 // resto en bolívares), con "¿Con cuánto pagas?" para que el repartidor lleve
 // cambio. Tarjeta: con el punto de venta al recibir. Pago Móvil crea el
 // pedido en ESPERANDO_PAGO y abre su pantalla de pago.
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, TouchableOpacity, StyleSheet, Image, ActivityIndicator, Alert, ScrollView, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../../components/Texto';
@@ -28,10 +28,18 @@ const leerMonto = (s) => {
   return Number.isFinite(n) && n >= 0 ? r2(n) : NaN;
 };
 const BILLETES_USD = [5, 10, 20, 50, 100];
+// Clave única por intento de compra: si la señal se cae y se reintenta, el
+// servidor devuelve el mismo pedido en vez de crear otro
+const nuevaClave = () => `APP-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 8)}`;
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+// iOS no muestra una ventana (Modal) encima de otra: se cierra una y, cuando
+// terminó de irse, se abre la otra. Antes se abrían juntas y la pantalla
+// quedaba bloqueada sin responder.
+const PAUSA_MODAL_MS = 450;
 
 export default function CarritoScreen() {
   const router = useRouter();
-  const { token, setPostLoginRedirect } = useAuthStore();
+  const { token, setPostLoginRedirect, idBranch, idCuenta } = useAuthStore();
 
   const items = useCarritoStore((s) => s.items);
   const idPuntoVenta = useCarritoStore((s) => s.idPuntoVenta);
@@ -39,7 +47,28 @@ export default function CarritoScreen() {
   const agregarItem = useCarritoStore((s) => s.agregarItem);
   const quitarItem = useCarritoStore((s) => s.quitarItem);
   const limpiarCarrito = useCarritoStore((s) => s.limpiarCarrito);
-  const subtotal = r2(items.reduce((a, i) => a + i.PrecioUSD * i.Cantidad, 0));
+
+  // Precios con promociones calculados por el servidor (los mismos que cobra
+  // el pedido). Antes se sumaba con el precio normal y, con una promo activa,
+  // el servidor rechazaba el pedido porque el total no cuadraba.
+  const claveItems = items.map((i) => `${i.idProducto}:${i.Cantidad}`).join(',');
+  const [precios, setPrecios] = useState(null);
+  useEffect(() => {
+    if (!items.length) { setPrecios(null); return; }
+    let vivo = true;
+    const t = setTimeout(() => {
+      api.post('/delivery/carrito/precios', { idBranch, idCuenta, items: items.map((i) => ({ idProducto: i.idProducto, Cantidad: i.Cantidad })) })
+        .then((r) => { if (vivo) setPrecios({ clave: claveItems, ...r.data }); })
+        .catch(() => { if (vivo) setPrecios({ clave: claveItems, error: true }); });
+    }, 350);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [claveItems]);
+  const preciosAlDia = precios?.clave === claveItems && !precios?.error;
+  const calculandoPrecios = items.length > 0 && precios?.clave !== claveItems;
+  const lineaDe = (idProducto) => (preciosAlDia ? precios.lineas?.find((l) => String(l.idProducto) === String(idProducto)) : null);
+  const subtotalLocal = r2(items.reduce((a, i) => a + i.PrecioUSD * i.Cantidad, 0));
+  const subtotal = preciosAlDia ? r2(precios.subtotal) : subtotalLocal;
+  const ahorroPromos = preciosAlDia ? r2(precios.ahorro || 0) : 0;
 
   const [direccion, setDireccion] = useState('');
   const [ubicacion, setUbicacion] = useState(null);
@@ -55,6 +84,8 @@ export default function CarritoScreen() {
   const [cotizacion, setCotizacion] = useState(null);
   const [errorTasa, setErrorTasa] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmando, setConfirmando] = useState(''); // texto del botón mientras se envía
+  const claveRef = useRef(null);
 
   // Puntos (canje)
   const [puntosData, setPuntosData] = useState(null);
@@ -126,12 +157,18 @@ export default function CarritoScreen() {
     setUbicacion(d.Latitud != null && d.Longitud != null ? { Latitud: parseFloat(d.Latitud), Longitud: parseFloat(d.Longitud), Alias: d.Alias } : null);
   };
 
-  const onUbicacionConfirmada = async ({ Latitud, Longitud, guardar, alias }) => {
+  const abrirMapa = () => { setEditandoEntrega(false); setTimeout(() => setSelectorVisible(true), PAUSA_MODAL_MS); };
+  const cerrarMapa = () => { setSelectorVisible(false); setTimeout(() => setEditandoEntrega(true), PAUSA_MODAL_MS); };
+
+  const onUbicacionConfirmada = async ({ Latitud, Longitud, guardar, alias, direccion: sugerida }) => {
     setUbicacion({ Latitud, Longitud, Alias: alias });
-    setSelectorVisible(false);
+    // Sin dirección escrita, se usa la que da el mapa (el cliente la puede completar)
+    const escrita = direccion.trim() || String(sugerida || '').trim();
+    if (!direccion.trim() && escrita) setDireccion(escrita);
+    cerrarMapa();
     if (guardar && token) {
       try {
-        await api.post('/delivery/cliente/direcciones', { Alias: alias || 'Mi dirección', Direccion: direccion.trim() || alias || 'Ubicación en mapa', Latitud, Longitud });
+        await api.post('/delivery/cliente/direcciones', { Alias: alias || 'Mi dirección', Direccion: escrita || alias || 'Ubicación en mapa', Latitud, Longitud });
         setDirecciones((await api.get('/delivery/cliente/direcciones')).data || []);
       } catch { /* no bloquea el pedido */ }
     }
@@ -182,10 +219,13 @@ export default function CarritoScreen() {
     if (Number.isNaN(pagaConUSD) || Number.isNaN(pagaConVES)) { Alert.alert('¿Con cuánto pagas?', 'Revisa el monto del billete.'); return; }
     if (pagaConUSD != null && pagaConUSD < debeUSD) { Alert.alert('¿Con cuánto pagas?', `En dólares debes entregar al menos ${fmtUSD(debeUSD)}.`); return; }
     if (pagaConVES != null && pagaConVES < debeVES) { Alert.alert('¿Con cuánto pagas?', `En bolívares debes entregar al menos ${fmtVES(debeVES)}.`); return; }
-    if (items.length === 0) return;
+    if (items.length === 0 || loading || calculandoPrecios) return;
     setLoading(true);
+    setConfirmando('Enviando tu pedido…');
+    if (!claveRef.current) claveRef.current = nuevaClave();
     try {
-      const res = await api.post('/delivery/pedido', {
+      const cuerpo = {
+        ClaveIdempotencia: claveRef.current,
         idPuntoVenta,
         items: items.map((i) => ({ idProducto: i.idProducto, Cantidad: i.Cantidad, PrecioUSD: i.PrecioUSD })),
         DireccionEntrega: direccion.trim(),
@@ -202,17 +242,41 @@ export default function CarritoScreen() {
           ...(pagaConUSD != null ? { PagaConUSD: pagaConUSD } : {}),
           ...(pagaConVES != null ? { PagaConVES: pagaConVES } : {}),
         },
-      });
+      };
+      // Sin respuesta (señal mala o servidor lento) se reintenta con la misma
+      // clave: si el pedido sí llegó, el servidor devuelve ese mismo pedido
+      let res = null;
+      for (let intento = 1; ; intento++) {
+        try {
+          res = await api.post('/delivery/pedido', cuerpo, { timeout: 30000 });
+          break;
+        } catch (e) {
+          if (e.response || intento >= 3) throw e;
+          setConfirmando('Confirmando tu pedido…');
+          await esperar(2000);
+        }
+      }
       const idPedido = res.data?.idPedido ?? res.data?.pedido?.idPedido;
+      claveRef.current = null;
       limpiarCarrito();
       if (cuponCodigo) setMisCupones((l) => l.filter((k) => k.Codigo !== cuponCodigo));
       quitarCupon();
       setParteUSDTexto(''); setPagaConUSDTexto(''); setPagaConVESTexto('');
-      router.push(`/pedido/${idPedido}`);
+      setEditandoEntrega(false); setSelectorVisible(false);
+      router.push(idPedido ? `/pedido/${idPedido}` : '/mis-pedidos');
     } catch (e) {
-      Alert.alert('No se pudo hacer el pedido', e.response?.data?.error || e.message);
+      // Con respuesta del servidor el pedido NO se creó (precio, stock, tasa…):
+      // la próxima vez va con clave nueva. Sin respuesta se guarda la clave,
+      // por si el pedido sí llegó y la persona vuelve a tocar el botón.
+      if (e.response) claveRef.current = null;
+      Alert.alert(
+        'No se pudo hacer el pedido',
+        e.response ? (e.response?.data?.error || e.message)
+          : 'No pudimos confirmar tu pedido por la conexión. Revisa tu internet y vuelve a tocar "Hacer pedido": no se va a repetir.',
+      );
     } finally {
       setLoading(false);
+      setConfirmando('');
     }
   };
 
@@ -268,13 +332,19 @@ export default function CarritoScreen() {
           <Text style={styles.h2}>{nProductos} producto{nProductos === 1 ? '' : 's'}</Text>
           {items.map((it, i) => {
             const img = absImg(it.ImagenProducto);
+            const linea = lineaDe(it.idProducto);
+            const conPromo = linea && linea.Ahorro > 0;
             return (
               <View key={it.idProducto} style={[styles.item, i < items.length - 1 && styles.itemBorde]}>
                 <View style={styles.itemFoto}>{img ? <Image source={{ uri: img }} style={styles.itemImg} /> : <Icono nombre="cube-outline" color={colores.textoTenue} />}</View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.itemNombre} numberOfLines={2}>{it.Nombre}</Text>
-                  <Text style={styles.itemPrecio}>{fmtUSD(it.PrecioUSD * it.Cantidad)}</Text>
-                  {it.Cantidad > 1 ? <Text style={styles.itemUnidad}>{fmtUSD(it.PrecioUSD)} c/u</Text> : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                    <Text style={styles.itemPrecio}>{fmtUSD(linea ? linea.Subtotal : it.PrecioUSD * it.Cantidad)}</Text>
+                    {conPromo ? <Text style={styles.itemAntes}>{fmtUSD(it.PrecioUSD * it.Cantidad)}</Text> : null}
+                  </View>
+                  {conPromo ? <Text style={styles.itemPromo} numberOfLines={1}>{linea.PromoNombre || 'Promoción'} · ahorras {fmtUSD(linea.Ahorro)}</Text>
+                    : it.Cantidad > 1 ? <Text style={styles.itemUnidad}>{fmtUSD(it.PrecioUSD)} c/u</Text> : null}
                 </View>
                 <ControlCantidad cantidad={it.Cantidad} onMas={() => agregarItem({ ...it }, 1)} onMenos={() => quitarItem(it.idProducto)} nombre={it.Nombre} />
               </View>
@@ -465,7 +535,8 @@ export default function CarritoScreen() {
         {/* Resumen */}
         <View style={[styles.bloque, { gap: 8 }]}>
           <Text style={styles.h2}>Resumen</Text>
-          <View style={styles.resFila}><Text style={styles.resSuave}>Productos</Text><Text style={styles.resSuave}>{fmtUSD(subtotal)}</Text></View>
+          <View style={styles.resFila}><Text style={styles.resSuave}>Productos</Text><Text style={styles.resSuave}>{fmtUSD(r2(subtotal + ahorroPromos))}</Text></View>
+          {ahorroPromos > 0 && <View style={styles.resFila}><Text style={styles.resVerde}>Ahorro en promociones</Text><Text style={styles.resVerde}>−{fmtUSD(ahorroPromos)}</Text></View>}
           {descuentoPuntos > 0 && <View style={styles.resFila}><Text style={styles.resVerde}>Puntos ({puntosUsar.toLocaleString('es-VE')} pts)</Text><Text style={styles.resVerde}>−{fmtUSD(descuentoPuntos)}</Text></View>}
           {descuentoCupon > 0 && <View style={styles.resFila}><Text style={styles.resVerde}>Cupón {cuponCodigo}</Text><Text style={styles.resVerde}>−{fmtUSD(descuentoCupon)}</Text></View>}
           {igtfUSD > 0 && <View style={styles.resFila}><Text style={styles.resSuave}>IGTF 3% (pago en dólares)</Text><Text style={styles.resSuave}>+{fmtUSD(igtfUSD)}</Text></View>}
@@ -483,7 +554,12 @@ export default function CarritoScreen() {
       {/* Barra fija: hacer pedido */}
       <SafeAreaView edges={['bottom']} style={styles.pie}>
         <TouchableOpacity style={[styles.pedir, loading && { opacity: 0.7 }]} onPress={handlePedido} disabled={loading}>
-          {loading ? <ActivityIndicator color={colores.blanco} /> : (
+          {loading || calculandoPrecios ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <ActivityIndicator color={colores.blanco} />
+              <Text style={styles.pedirTexto}>{loading ? (confirmando || 'Enviando…') : 'Calculando precios…'}</Text>
+            </View>
+          ) : (
             <>
               <Text style={styles.pedirTexto}>{token ? (direccion.trim() ? 'Hacer pedido' : 'Agregar dirección') : 'Inicia sesión para pedir'}</Text>
               <Text style={styles.pedirTotal} numberOfLines={1}>{textoTotal}</Text>
@@ -515,7 +591,7 @@ export default function CarritoScreen() {
             <Text style={styles.campoEtiqueta}>Dirección</Text>
             <TextInput style={styles.campo} placeholder="Av. Bolívar, edificio, apartamento" placeholderTextColor={colores.textoTenue}
               value={direccion} onChangeText={setDireccion} multiline />
-            <TouchableOpacity style={styles.mapaBtn} onPress={() => setSelectorVisible(true)}>
+            <TouchableOpacity style={styles.mapaBtn} onPress={abrirMapa}>
               <Icono nombre={ubicacion ? 'checkmark-circle' : 'map-outline'} tam={20} color={ubicacion ? colores.verdeTexto : colores.marino} />
               <Text style={styles.mapaBtnTexto}>{ubicacion ? 'Ubicación fijada en el mapa · cambiar' : 'Fijar mi ubicación en el mapa'}</Text>
             </TouchableOpacity>
@@ -526,7 +602,7 @@ export default function CarritoScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      <SelectorUbicacion visible={selectorVisible} onClose={() => setSelectorVisible(false)} onConfirmar={onUbicacionConfirmada} puedeGuardar={!!token} />
+      <SelectorUbicacion visible={selectorVisible} onClose={cerrarMapa} onConfirmar={onUbicacionConfirmada} puedeGuardar={!!token} inicial={ubicacion} />
     </SafeAreaView>
   );
 }
@@ -552,6 +628,8 @@ const styles = StyleSheet.create({
   itemNombre: { fontWeight: '800', fontSize: 14, color: colores.marino },
   itemPrecio: { fontFamily: fuentes.tituloMedio, fontSize: 14, color: colores.marino },
   itemUnidad: { fontSize: 12, color: colores.textoSuave },
+  itemAntes: { fontSize: 12, color: colores.textoTenue, textDecorationLine: 'line-through' },
+  itemPromo: { fontSize: 12, fontWeight: '700', color: colores.verdeTexto },
   agregarMas: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 40, backgroundColor: colores.superficie, borderRadius: 99, paddingHorizontal: 14 },
   agregarMasTexto: { fontWeight: '800', fontSize: 14, color: colores.marino },
 

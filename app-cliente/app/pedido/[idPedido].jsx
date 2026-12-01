@@ -176,7 +176,10 @@ export default function SeguimientoScreen() {
   };
   const copiar = async (t) => { try { await Clipboard.setStringAsync(String(t)); } catch {} };
 
-  if (loading || error) {
+  // Solo pantalla completa de error si aún no hay nada que mostrar: si una
+  // consulta falla con el pedido ya en pantalla (señal intermitente), se
+  // sigue mostrando lo último y la siguiente consulta lo pone al día.
+  if (loading || (error && !estado)) {
     return (
       <SafeAreaView style={styles.root}>
         <Stack.Screen options={{ headerShown: false }} />

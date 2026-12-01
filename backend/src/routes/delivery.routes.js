@@ -23,6 +23,7 @@ import {
   listarSucursales,
   tiendaPublica,
   listarProductosApp,
+  preciosCarrito,
   cotizacionMonedaCliente,
   tasaReferencial,
   crearPedidoApp,
@@ -77,6 +78,9 @@ export async function deliveryRoutes(fastify) {
   // ── Sin auth (app pública) ────────────────────────────────────────────
   fastify.get('/delivery/sucursales',   listarSucursales);
   fastify.get('/delivery/productos',    listarProductosApp);
+  // Precios del carrito con promociones (mismos montos que cobra el pedido)
+  fastify.post('/delivery/carrito/precios',
+    { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, preciosCarrito);
   // Destino del QR de los flyers: la pagina publica de una tienda
   fastify.get('/delivery/tienda/:idPuntoVenta', tiendaPublica);
   fastify.get('/delivery/pago-movil',   datosPagoMovil);

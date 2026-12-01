@@ -325,6 +325,54 @@ export async function listarProductosApp(request, reply) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// PRECIOS DEL CARRITO (sin auth: el carrito se arma antes de iniciar sesión)
+// POST /delivery/carrito/precios — { idBranch, idCuenta, items:[{idProducto,Cantidad}] }
+// El carrito muestra los mismos montos que cobra crearPedidoApp (promociones
+// y combos incluidos). Antes la app sumaba con el precio normal y, si había
+// promo, el servidor rechazaba el pedido porque el total no cuadraba.
+// ══════════════════════════════════════════════════════════════════════════
+export async function preciosCarrito(request, reply) {
+  const { idBranch, idCuenta, items } = request.body || {};
+  const idOk = (v) => /^\d{1,18}$/.test(String(v ?? ''));
+  if (!idOk(idBranch) || !idOk(idCuenta)) return reply.code(400).send({ error: 'idBranch e idCuenta son requeridos' });
+  if (!Array.isArray(items) || items.length === 0 || items.length > 100) return reply.code(400).send({ error: 'Carrito no válido' });
+  const lista = items
+    .map((i) => ({ idProducto: parseInt(i?.idProducto), Cantidad: parseFloat(i?.Cantidad) }))
+    .filter((i) => Number.isSafeInteger(i.idProducto) && i.idProducto > 0 && i.Cantidad > 0);
+  if (!lista.length) return reply.code(400).send({ error: 'Carrito no válido' });
+  try {
+    const pool = await getPool();
+    const ids = [...new Set(lista.map((i) => i.idProducto))];
+    const req = pool.request().input('b', sql.BigInt, idBranch).input('c', sql.BigInt, idCuenta);
+    ids.forEach((id, n) => req.input(`p${n}`, sql.BigInt, id));
+    const r = await req.query(`SELECT idProducto, PrecioUSD, idCategoria FROM VIDA_INVENTARIO_PRODUCTOS
+      WHERE idBranch=@b AND idCuenta=@c AND Status='ACTIVO' AND idProducto IN (${ids.map((_, n) => `@p${n}`).join(',')})`);
+    const prod = new Map(r.recordset.map((p) => [String(p.idProducto), p]));
+    const promos = await promocionesVigentes(pool, idBranch, idCuenta);
+    const lineas = lista.filter((i) => prod.has(String(i.idProducto))).map((i) => {
+      const p = prod.get(String(i.idProducto));
+      const linea = calcularLinea(promos, p, i.Cantidad);
+      const normal = +(parseFloat(p.PrecioUSD) * i.Cantidad).toFixed(4);
+      const promo = linea.promoAplicada;
+      return {
+        idProducto: i.idProducto,
+        Cantidad: i.Cantidad,
+        PrecioUSD: parseFloat(p.PrecioUSD),
+        Subtotal: linea.subtotal,
+        Ahorro: +Math.max(0, normal - linea.subtotal).toFixed(4),
+        PromoNombre: promo && linea.subtotal < normal ? promo.Nombre : null,
+      };
+    });
+    const subtotal = +lineas.reduce((a, l) => a + l.Subtotal, 0).toFixed(2);
+    const ahorro = +lineas.reduce((a, l) => a + l.Ahorro, 0).toFixed(2);
+    return reply.send({ lineas, subtotal, ahorro, faltan: lista.filter((i) => !prod.has(String(i.idProducto))).map((i) => i.idProducto) });
+  } catch (err) {
+    request.log.error(err);
+    return reply.code(500).send({ error: 'No se pudieron calcular los precios' });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // CREAR PEDIDO DESDE APP
 // POST /delivery/pedido
 // ══════════════════════════════════════════════════════════════════════════
@@ -358,6 +406,21 @@ export async function crearPedidoApp(request, reply) {
     NotasCliente, MetodoPago = 'EFECTIVO',
     PuntosUsar = 0, CuponCodigo = null, PagoMoneda = null, Comprobante = null,
   } = request.body;
+  // Clave que la app genera una vez por intento de compra: si la respuesta
+  // se pierde (mala señal) y la app reintenta, se devuelve el mismo pedido en
+  // lugar de crear uno repetido. Se guarda en ClienteUUID (índice único).
+  const clave = /^[A-Za-z0-9-]{8,40}$/.test(String(request.body?.ClaveIdempotencia || ''))
+    ? String(request.body.ClaveIdempotencia) : null;
+  const pedidoYaCreado = async (pool) => {
+    if (!clave) return null;
+    const r = await pool.request()
+      .input('b', sql.BigInt, idBranch).input('c', sql.BigInt, idCuenta)
+      .input('cli', sql.BigInt, idCliente).input('k', sql.VarChar(40), clave)
+      .query(`SELECT TOP 1 idPedido, Status, StatusPago, TotalUSD FROM VIDA_PEDIDOS
+              WHERE idBranch=@b AND idCuenta=@c AND idCliente=@cli AND ClienteUUID=@k`);
+    const p = r.recordset[0];
+    return p ? { idPedido: p.idPedido, status: p.Status, StatusPago: p.StatusPago, TotalUSD: Number(p.TotalUSD), repetido: true } : null;
+  };
 
   if (!idPuntoVenta || !items?.length) {
     return reply.code(400).send({ error: 'idPuntoVenta e items son requeridos' });
@@ -384,6 +447,8 @@ export async function crearPedidoApp(request, reply) {
 
   try {
     const pool = await getPool();
+    const previo = await pedidoYaCreado(pool);
+    if (previo) return reply.code(200).send(previo);
 
     // ── Precios desde la BD: nunca confiar en el precio que manda la app ──
     const idsProductos = [...new Set(items.map(i => parseInt(i.idProducto)))];
@@ -535,14 +600,15 @@ export async function crearPedidoApp(request, reply) {
         .input('UbicacionEntregaLat', sql.Decimal(10,7), UbicacionEntregaLat ?? null)
         .input('UbicacionEntregaLon', sql.Decimal(10,7), UbicacionEntregaLon ?? null)
         .input('NotasCliente',        sql.VarChar(500), NotasCliente        || null)
+        .input('ClienteUUID',         sql.VarChar(40),  clave)
         .query(`INSERT INTO VIDA_PEDIDOS
                   (idBranch,idCuenta,idPedido,idPuntoVenta,idCliente,Canal,Status,
                    MetodoPago,StatusPago,TotalUSD,PagoMonedaJSON,CuponCodigo,CuponDescuentoUSD,DescuentoPuntosUSD,PuntosUsados,DireccionEntrega,
-                   UbicacionEntregaLat,UbicacionEntregaLon,NotasCliente,FechaAlta)
+                   UbicacionEntregaLat,UbicacionEntregaLon,NotasCliente,ClienteUUID,FechaAlta)
                 VALUES
                   (@idBranch,@idCuenta,@idPedido,@idPuntoVenta,@idCliente,@Canal,@Status,
                    @MetodoPago,@StatusPago,@TotalUSD,@PagoMonedaJSON,@CuponCodigo,@CuponDescuentoUSD,@DescuentoPuntosUSD,@PuntosUsados,@DireccionEntrega,
-                   @UbicacionEntregaLat,@UbicacionEntregaLon,@NotasCliente,GETUTCDATE())`);
+                   @UbicacionEntregaLat,@UbicacionEntregaLon,@NotasCliente,@ClienteUUID,GETUTCDATE())`);
 
       // ── Debitar puntos usados (atómico: solo si el saldo alcanza) ────────
       if (puntosUsados > 0) {
@@ -623,6 +689,12 @@ export async function crearPedidoApp(request, reply) {
     } catch (txErr) {
       try { await transaction.rollback(); } catch (rbErr) { request.log.error('Rollback falló: ' + rbErr.message); }
       if (comprobantePrevio?.final) { try { fs.unlinkSync(comprobantePrevio.final); } catch {} }
+      // Dos reintentos a la vez con la misma clave: el índice único frena el
+      // segundo y se responde con el pedido que sí quedó
+      if ([2601, 2627].includes(txErr?.number)) {
+        const ya = await pedidoYaCreado(pool).catch(() => null);
+        if (ya) return reply.code(200).send(ya);
+      }
       throw txErr;
     }
     if (comprobantePrevio) { try { fs.unlinkSync(comprobantePrevio.ruta); } catch {} }
@@ -641,6 +713,11 @@ export async function crearPedidoApp(request, reply) {
       });
     }
 
+    // El pedido ya está guardado: si algo de aquí en adelante falla (plazo,
+    // búsqueda o aviso a repartidores), igual se responde 201. Antes un error
+    // aquí devolvía 500 con el pedido creado; la app decía "no se pudo" y el
+    // cliente lo volvía a pedir.
+    try {
     // Deadline de búsqueda: pasado este tiempo sin repartidor el job de
     // despacho cancela el pedido (el cliente puede extenderlo desde la app)
     const cancelMin = parseInt(await getConfigVal(pool, idBranch, idCuenta, 'TiempoCancelacionBusquedaMin', '25')) || 25;
@@ -735,6 +812,9 @@ export async function crearPedidoApp(request, reply) {
       },
       request.log,
     );
+    } catch (errAviso) {
+      request.log.error({ err: errAviso, idPedido }, 'Pedido creado, pero falló el aviso a repartidores');
+    }
 
     return reply.code(201).send({
       idPedido, status: statusInicial,

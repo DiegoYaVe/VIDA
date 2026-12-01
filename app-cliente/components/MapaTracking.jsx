@@ -6,18 +6,11 @@
 import { useRef, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
-import Constants from 'expo-constants';
 import { htmlLeaflet, ESTILO_GOOGLE, CENTRO_DEFECTO } from './estiloMapa';
 import { puntosSeguimiento, depurarSeguimiento, etiquetasSeguimiento, SCRIPT_SEGUIMIENTO } from './seguimientoMapa';
 import { useTrazado } from '../services/trazado';
-
-const ES_EXPO_GO = Constants.executionEnvironment === 'storeClient';
-// Google solo si el build trae la llave de Android (app.config.js); si no, Leaflet
-const MAPAS_GOOGLE = !ES_EXPO_GO && !!Constants.expoConfig?.extra?.mapasGoogle;
-let Maps = null;
-if (MAPAS_GOOGLE) {
-  try { Maps = require('react-native-maps'); } catch (_) { Maps = null; }
-}
+// Google en Android (con llave), Apple Maps en iPhone, Leaflet en Expo Go
+import { Maps, PROVEEDOR, ES_GOOGLE } from './proveedorMapa';
 
 function Etiqueta({ texto, min }) {
   return (
@@ -47,7 +40,7 @@ function MapaGoogle({ tienda, repartidor, destino, seq: pts, encuadre, trazo, et
   useEffect(() => { setRedibujar(true); const t = setTimeout(() => setRedibujar(false), 800); return () => clearTimeout(t); }, [claveEtq]);
   const centro = caja[0] ?? { latitude: CENTRO_DEFECTO.lat, longitude: CENTRO_DEFECTO.lon };
   return (
-    <MapView ref={ref} provider={Maps.PROVIDER_GOOGLE} style={{ flex: 1 }} customMapStyle={ESTILO_GOOGLE}
+    <MapView ref={ref} provider={PROVEEDOR} style={{ flex: 1 }} customMapStyle={ES_GOOGLE ? ESTILO_GOOGLE : undefined}
       initialRegion={{ ...centro, latitudeDelta: 0.02, longitudeDelta: 0.02 }} showsCompass={false} toolbarEnabled={false}
       showsPointsOfInterest={false} showsBuildings={false} rotateEnabled={false} pitchEnabled={false}>
       {seq.length >= 2 && <Maps.Polyline coordinates={linea || seq} strokeColor="#FFFFFF" strokeWidth={10} lineCap="round" lineJoin="round" zIndex={1} />}
