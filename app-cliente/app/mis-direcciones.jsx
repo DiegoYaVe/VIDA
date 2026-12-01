@@ -1,6 +1,9 @@
 // Mis direcciones: las direcciones guardadas para recibir pedidos. Se agregan
-// al fijar la ubicación en el carrito; aquí se pueden borrar.
+// aquí con el mapa ("Agregar dirección") o al fijar la ubicación en el
+// carrito; aquí también se borran.
 import { useState, useEffect, useCallback } from 'react';
+import SelectorUbicacion from '../components/SelectorUbicacion';
+import { Icono } from '../components/ui';
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
@@ -16,6 +19,18 @@ export default function MisDirecciones() {
     api.get('/delivery/cliente/direcciones').then((r) => setLista(r.data || [])).catch(() => setLista([]));
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
+  const [mapa, setMapa] = useState(false);
+
+  const guardar = async ({ Latitud, Longitud, direccion, alias }) => {
+    setMapa(false);
+    try {
+      await api.post('/delivery/cliente/direcciones', {
+        Alias: alias || (lista?.length ? 'Otra dirección' : 'Casa'),
+        Direccion: direccion || alias || 'Ubicación en mapa', Latitud, Longitud,
+      });
+      cargar();
+    } catch (e) { Alert.alert('No se pudo guardar', e.response?.data?.error || 'Intenta de nuevo.'); }
+  };
 
   const borrar = (d) => Alert.alert('Borrar dirección', `¿Borrar "${d.Alias || d.Direccion}"?`, [
     { text: 'Cancelar', style: 'cancel' },
@@ -35,7 +50,7 @@ export default function MisDirecciones() {
           <Text style={styles.titulo}>Mis direcciones</Text>
         </View>
         {lista === null ? <ActivityIndicator color={colores.marino} /> : lista.length === 0 ? (
-          <Text style={styles.vacio}>Aún no tienes direcciones guardadas. Al hacer un pedido, fija tu ubicación en el mapa y márcala para guardarla.</Text>
+          <Text style={styles.vacio}>Aún no tienes direcciones guardadas. Agrega tu casa o tu trabajo para pedir más rápido.</Text>
         ) : (
           <View style={styles.tarjeta}>
             {lista.map((d, i) => (
@@ -49,7 +64,13 @@ export default function MisDirecciones() {
             ))}
           </View>
         )}
+        <TouchableOpacity style={styles.agregar} onPress={() => setMapa(true)} accessibilityRole="button">
+          <Icono nombre="add-circle" tam={22} color={colores.blanco} />
+          <Text style={styles.agregarTexto}>Agregar dirección</Text>
+        </TouchableOpacity>
       </ScrollView>
+      {/* Siempre se guarda: el selector pide el nombre ("Casa", "Trabajo") */}
+      <SelectorUbicacion visible={mapa} onClose={() => setMapa(false)} onConfirmar={guardar} puedeGuardar={false} pedirNombre />
     </SafeAreaView>
   );
 }
@@ -67,4 +88,6 @@ const styles = StyleSheet.create({
   direccion: { fontSize: 13, color: colores.textoSuave },
   borrar: { minHeight: 44, justifyContent: 'center' },
   borrarTexto: { fontWeight: '800', fontSize: 14, color: '#8A2B2B' },
+  agregar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, backgroundColor: colores.marino },
+  agregarTexto: { color: colores.blanco, fontWeight: '800', fontSize: 15 },
 });

@@ -11,10 +11,12 @@ import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { API_URL, CLUB_PROXIMAMENTE } from '../../constants/config';
 import { colores, fuentes } from '../../constants/tema';
+import { compartirApp } from '../../services/inicioApp';
 
 const API_BASE = API_URL.replace('/api', '');
 const GRUPOS = [
   { titulo: 'Tus compras', items: [
+    { nombre: 'Mis favoritos', icono: 'heart-outline', ruta: '/favoritos' },
     { nombre: 'Mis direcciones', icono: 'location-outline', ruta: '/mis-direcciones' },
     { nombre: 'Mis tarjetas', icono: 'card-outline', ruta: '/perfil-tarjetas' },
     { nombre: 'Recargas y servicios', icono: 'phone-portrait-outline', ruta: '/servicios' },
@@ -27,6 +29,8 @@ const GRUPOS = [
   { titulo: 'Ajustes', items: [
     { nombre: 'Editar perfil', icono: 'person-outline', ruta: '/perfil-editar' },
     { nombre: 'Contraseña y seguridad', icono: 'lock-closed-outline', ruta: '/perfil-password' },
+    { nombre: 'Contáctanos', icono: 'chatbubbles-outline', ruta: '/contacto' },
+    { nombre: 'Compartir la app', icono: 'share-social-outline', accion: 'compartir' },
     { nombre: 'Ayuda', icono: 'help-circle-outline', ruta: '/info-ayuda' },
     { nombre: 'Privacidad', icono: 'shield-checkmark-outline', ruta: '/info-privacidad' },
     { nombre: 'Quiénes somos', icono: 'information-circle-outline', ruta: '/info-quienes-somos' },
@@ -53,6 +57,9 @@ export default function PerfilScreen() {
         <StatusBar style="dark" />
         <Invitado icono="person-outline" titulo="Tu cuenta VIDA" texto="Entra para ver tus pedidos, tus puntos y tu hidratación del día." />
         <View style={styles.enlacesInvitado}>
+          <TouchableOpacity onPress={() => router.push('/favoritos')}><Text style={styles.enlace}>Favoritos</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/contacto')}><Text style={styles.enlace}>Contáctanos</Text></TouchableOpacity>
+          <TouchableOpacity onPress={compartirApp}><Text style={styles.enlace}>Compartir app</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => router.push('/info-ayuda')}><Text style={styles.enlace}>Ayuda</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => router.push('/info-privacidad')}><Text style={styles.enlace}>Privacidad</Text></TouchableOpacity>
         </View>
@@ -109,7 +116,7 @@ export default function PerfilScreen() {
           <View key={g.titulo} style={styles.grupo}>
             <Text style={styles.grupoTitulo}>{g.titulo}</Text>
             {g.items.map((m) => (
-              <TouchableOpacity key={m.nombre} style={styles.fila} onPress={() => router.push(m.ruta)}>
+              <TouchableOpacity key={m.nombre} style={styles.fila} onPress={() => (m.accion === 'compartir' ? compartirApp() : router.push(m.ruta))}>
                 <Icono nombre={m.icono} tam={22} />
                 <Text style={styles.filaTexto}>{m.nombre}</Text>
                 {m.pronto ? <View style={styles.pronto}><Text style={styles.prontoTexto}>Próximamente</Text></View> : null}
@@ -156,6 +163,6 @@ const styles = StyleSheet.create({
   salirTexto: { fontWeight: '800', fontSize: 15, color: colores.error },
   eliminar: { minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   eliminarTexto: { fontSize: 13, color: colores.textoSuave },
-  enlacesInvitado: { flexDirection: 'row', justifyContent: 'center', gap: 24, paddingBottom: 24 },
+  enlacesInvitado: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20, rowGap: 10, paddingHorizontal: 20, paddingBottom: 24 },
   enlace: { fontSize: 14, fontWeight: '700', color: colores.textoSuave, textDecorationLine: 'underline' },
 });

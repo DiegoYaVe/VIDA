@@ -2,11 +2,14 @@
 // tiene productos de otra, se pregunta antes de vaciarlo.
 import { Alert } from 'react-native';
 import useCarritoStore from '../store/carritoStore';
+import { mostrarAviso } from './aviso';
 
 export function agregarConTienda(p, cantidad = 1, despues) {
   const st = useCarritoStore.getState();
   const hacer = () => {
     const s = useCarritoStore.getState();
+    // "Agregaste …" solo la primera vez (no en cada +)
+    if (!s.items.some((i) => i.idProducto === p.idProducto)) mostrarAviso(`Agregaste ${p.Nombre}`);
     if (!s.idPuntoVenta || s.items.length === 0) s.setSucursal(p.idPuntoVenta, p.NombreSucursal || '');
     s.agregarItem({
       idProducto: p.idProducto,

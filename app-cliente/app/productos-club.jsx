@@ -118,7 +118,7 @@ export default function ProductosClubScreen() {
         />
       )}
 
-      {abierto && <DetalleProducto producto={abierto} onClose={() => setAbierto(null)} />}
+      {abierto && <DetalleProducto producto={abierto} onClose={() => setAbierto(null)} sugeridos={productos} onAbrir={setAbierto} />}
     </SafeAreaView>
   );
 }

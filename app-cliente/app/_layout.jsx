@@ -3,6 +3,7 @@ import { useFonts, Poppins_600SemiBold, Poppins_700Bold, Poppins_800ExtraBold } 
 import { NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, NunitoSans_800ExtraBold } from '@expo-google-fonts/nunito-sans';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import useAuthStore from '../store/authStore';
+import AvisoFlotante from '../components/AvisoFlotante';
 
 function AuthGuard({ children }) {
   const token = useAuthStore((s) => s.token);
@@ -49,6 +50,7 @@ export default function RootLayout() {
         <Stack.Screen name="info-quienes-somos" />
         <Stack.Screen name="info-privacidad" />
       </Stack>
+      <AvisoFlotante />
     </AuthGuard>
   );
 }

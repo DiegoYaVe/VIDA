@@ -9,6 +9,7 @@ import {
 import QRCode from 'qrcode';
 import api, { API_ORIGIN } from '../services/api.js';
 import { useAuthStore } from '../store/authStore.js';
+import BannersApp from '../components/BannersApp.jsx';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ROLES_ESCRITURA = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN'];
@@ -610,6 +611,7 @@ const TABS = [
   { id: 'promos',  label: 'Promociones', icon: Tag },
   { id: 'precios', label: 'Precios',     icon: DollarSign },
   { id: 'flyer',   label: 'Flyer',       icon: ImageIcon },
+  { id: 'banners', label: 'Banners de la app', icon: Layers },
 ];
 
 export default function Precios() {
@@ -652,6 +654,7 @@ export default function Precios() {
         {tab === 'promos'  && <TabPromociones puedeEscribir={puedeEscribir} categorias={categorias} productos={productos} />}
         {tab === 'precios' && <TabPrecios puedeEscribir={puedeEscribir} />}
         {tab === 'flyer'   && <TabFlyer productos={productos} />}
+        {tab === 'banners' && <BannersApp puedeEscribir={puedeEscribir} productos={productos} categorias={categorias} />}
       </div>
     </div>
   );

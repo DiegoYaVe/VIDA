@@ -270,7 +270,7 @@ export default function TiendaScreen() {
       )}
 
       <BarraCarrito abajo={Math.max(insets.bottom, 12) + 4} />
-      {abierto && <DetalleProducto producto={abierto} nombreTienda={nombre} onClose={() => setAbierto(null)} />}
+      {abierto && <DetalleProducto producto={abierto} nombreTienda={nombre} onClose={() => setAbierto(null)} sugeridos={productos} onAbrir={setAbierto} />}
     </View>
   );
 }

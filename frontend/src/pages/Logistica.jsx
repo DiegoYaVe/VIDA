@@ -638,6 +638,22 @@ const GRUPOS_CFG = {
   'Datos de Pago Móvil': ['PagoMovilBanco', 'PagoMovilCedula', 'PagoMovilTelefono', 'PagoMovilTitular'],
   'Cupón por inactividad ("te extrañamos")': ['CuponInactivoActivo', 'CuponInactivoDias', 'CuponInactivoPct', 'CuponInactivoMaxUSD',
     'CuponInactivoMinCompraUSD', 'CuponInactivoVigenciaDias', 'CuponInactivoRepetirDias'],
+  'Contacto y redes de la app': ['ContactoWhatsApp', 'ContactoTelefono', 'ContactoCorreo', 'ContactoInstagram',
+    'ContactoFacebook', 'ContactoTikTok', 'ContactoWeb', 'AppLinkAndroid', 'AppLinkIOS'],
+};
+// Grupos de texto que se muestran aunque la clave aún no exista (se crea al guardar)
+const GRUPOS_TEXTO = new Set(['Datos de Pago Móvil', 'Contacto y redes de la app']);
+const SIEMPRE_VISIBLES = new Set(['Contacto y redes de la app']);
+const ETIQUETAS_CFG = {
+  ContactoWhatsApp: 'WhatsApp de atención (ej. 0412-1234567)',
+  ContactoTelefono: 'Teléfono para llamadas',
+  ContactoCorreo: 'Correo de atención',
+  ContactoInstagram: 'Instagram (usuario o enlace)',
+  ContactoFacebook: 'Facebook (usuario o enlace)',
+  ContactoTikTok: 'TikTok (usuario o enlace)',
+  ContactoWeb: 'Página web',
+  AppLinkAndroid: 'Enlace de la app en Google Play (para "Compartir la app")',
+  AppLinkIOS: 'Enlace de la app en App Store (para "Compartir la app")',
 };
 
 function TabConfig({ puedeEscribir }) {
@@ -683,9 +699,9 @@ function TabConfig({ puedeEscribir }) {
   return (
     <div className="space-y-4 max-w-3xl">
       {Object.entries(grupos).map(([grupo, claves]) => {
-        const presentes = claves.filter(k => cfg[k] !== undefined);
+        const presentes = SIEMPRE_VISIBLES.has(grupo) ? claves : claves.filter(k => cfg[k] !== undefined);
         if (!presentes.length) return null;
-        const esPago = grupo === 'Datos de Pago Móvil';
+        const esPago = GRUPOS_TEXTO.has(grupo);
         return (
           <div key={grupo} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100">
@@ -694,10 +710,10 @@ function TabConfig({ puedeEscribir }) {
             <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {presentes.map(k => (
                 <div key={k}>
-                  <label className="block text-xs font-semibold text-gray-600 mb-1">{cfg[k].Descripcion || k}</label>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">{cfg[k]?.Descripcion || ETIQUETAS_CFG[k] || k}</label>
                   <input
                     type={esPago ? 'text' : 'number'}
-                    value={cfg[k].Valor}
+                    value={cfg[k]?.Valor ?? ''}
                     disabled={!puedeEscribir}
                     onChange={e => set(k, e.target.value)}
                     className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm disabled:bg-gray-50 disabled:text-gray-400" />

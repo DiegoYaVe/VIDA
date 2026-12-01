@@ -20,7 +20,7 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', '
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const TERMINADOS = ['ENTREGADO', 'CANCELADO'];
 const AVANCE = { ESPERANDO_PAGO: 0.1, BUSCANDO_REPARTIDOR: 0.25, REPARTIDOR_ASIGNADO: 0.4, IR_A_SUCURSAL: 0.5, EN_SUCURSAL: 0.6, EN_CAMINO: 0.8 };
-const ESTADO = {
+export const ESTADO = {
   ESPERANDO_PAGO: 'Esperando pago', BUSCANDO_REPARTIDOR: 'Buscando repartidor', REPARTIDOR_ASIGNADO: 'Preparando',
   IR_A_SUCURSAL: 'Preparando', EN_SUCURSAL: 'Preparando', EN_CAMINO: 'En camino', ENTREGADO: 'Entregado', CANCELADO: 'Cancelado',
 };
