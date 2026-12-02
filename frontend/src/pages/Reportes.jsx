@@ -6,7 +6,7 @@ import {
   Filter, RefreshCw, AlertTriangle,
   DollarSign, ShoppingCart, CreditCard, Banknote,
   MapPin, Store, Globe, ChevronDown, Truck, Star, XCircle, Building2, Award,
-  Calculator, Target, Save, Wallet, Smartphone, CheckCircle2,
+  Calculator, Target, Save, Wallet, Smartphone, CheckCircle2, Landmark,
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -16,6 +16,7 @@ import {
 import api, { API_ORIGIN } from '../services/api.js';
 import TabPlanPlus from '../components/PlanPlus.jsx';
 import ArranqueMes from '../components/ArranqueMes.jsx';
+import ConciliacionBanco from '../components/ConciliacionBanco.jsx';
 import {
   exportarVentasExcel, exportarProductosExcel,
   exportarInventarioExcel, exportarMovimientosExcel,
@@ -1938,6 +1939,8 @@ const TABS = [
   { id: 'ventas',       label: 'Ventas',       icon: BarChart2    },
   { id: 'caja',         label: 'Caja',         icon: Wallet       },
   { id: 'pagomovil',    label: 'Pago Móvil',   icon: Smartphone   },
+  // La cajera no concilia sus propios cobros
+  { id: 'conciliacion', label: 'Conciliación bancaria', icon: Landmark, sinCajero: true },
   { id: 'red',          label: 'Red',          icon: Building2, soloRed: true },
   { id: 'delivery',     label: 'Delivery',      icon: Truck        },
   { id: 'productos',    label: 'Productos',     icon: TrendingUp   },
@@ -1956,7 +1959,8 @@ export default function Reportes() {
   const [filtros, setFiltros] = useState({ sucursales: [], paises: [], estados: [] });
 
   // El tab "Red" solo para roles administrativos
-  const tabsVisibles = TABS.filter(t => !t.soloRed || puedeVerRed);
+  const esCajero = ['CAJERO', 'CASHIER'].includes(usuario?.TipoUsuario);
+  const tabsVisibles = TABS.filter(t => (!t.soloRed || puedeVerRed) && (!t.sinCajero || !esCajero));
 
   useEffect(() => {
     api.get('/reportes/filtros')
@@ -2003,6 +2007,7 @@ export default function Reportes() {
         {tab === 'ventas'      && <TabVentas      filtros={filtros} />}
         {tab === 'caja'        && <TabCaja        filtros={filtros} />}
         {tab === 'pagomovil'   && <TabPagoMovil   filtros={filtros} />}
+        {tab === 'conciliacion' && !esCajero && <ConciliacionBanco filtros={filtros} />}
         {tab === 'red'         && puedeVerRed && <TabRed filtros={filtros} />}
         {tab === 'delivery'    && <TabDelivery    filtros={filtros} />}
         {tab === 'productos'   && <TabProductos   filtros={filtros} />}

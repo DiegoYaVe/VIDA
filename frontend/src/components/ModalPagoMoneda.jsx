@@ -2,6 +2,7 @@ import {useState,useEffect} from 'react';
 import api from '../services/api.js';
 import {calcularPagoPos,PCT_IGTF,FORMAS_ELECTRONICAS,formasDeMoneda} from '../../../backend/src/domain/pagoPos.mjs';
 import {simbolo,conMoneda,NOMBRE_MONEDA} from '../utils/monedas.js';
+import {normalizarReferencia} from '../../../backend/src/domain/conciliacionBanco.mjs';
 
 // Cobro en el punto de venta: dólares, bolívares o mixto (según el modo de
 // moneda de la cuenta, Cuentas → Moneda). Por dentro el bolívar es "VES"; en
@@ -42,7 +43,31 @@ export default function ModalPagoMoneda({total,usuario,idPuntoVenta,onConfirmar,
  let resumen=null,validacion='';
  if(cot) {try {resumen=calcularPagoPos(total,pago,cot.tasa,cot.Modo,igtf);}catch(e){validacion=e.message;}}
  const valido=!!resumen;
+ // Referencias que se van a guardar: si alguna ya se usó en otra venta de la
+ // tienda, se avisa antes de cobrar (posible pago repetido). Sin red no se
+ // revisa; la conciliación bancaria lo detecta después.
+ const refs=moneda==='MIXTA'
+  ?['USD','VES'].filter(m=>Number(partes[m].Electronico)>0).map(m=>({Forma:partes[m].Forma,Referencia:partes[m].Referencia}))
+  :electronico?[{Forma:metodo,Referencia:ref}]:[];
+ const claveRefs=refs.filter(r=>normalizarReferencia(r.Referencia).length>=4).map(r=>`${r.Forma}|${normalizarReferencia(r.Referencia)}`).join(',');
+ const [repetidas,setRepetidas]=useState([]);
+ useEffect(()=>{
+  setRepetidas([]);
+  if(!claveRefs) return;
+  let vivo=true;
+  const t=setTimeout(async()=>{
+   const res=[];
+   for(const k of claveRefs.split(',')) {
+    const [Forma,Referencia]=k.split('|');
+    try {const {data}=await api.get('/caja/referencia-usada',{params:{Forma,Referencia,idPuntoVenta}});if(data.ventas?.length) res.push({Forma,Referencia,ventas:data.ventas});}catch{/* sin red: no se revisa */}
+   }
+   if(vivo) setRepetidas(res);
+  },600);
+  return ()=>{vivo=false;clearTimeout(t);};
+ },[claveRefs,idPuntoVenta]);
+ const fechaCorta=f=>new Date(f).toLocaleDateString('es-VE',{timeZone:'America/Caracas',day:'2-digit',month:'2-digit'});
  async function confirmar(){
+  if(repetidas.length&&!window.confirm(`La referencia ${repetidas.map(r=>r.Referencia).join(', ')} ya se usó en otra venta. ¿Confirmas que es un pago distinto?`)) return;
   setCargando(true);setError('');
   try {
    const nueva=await obtener();
@@ -127,6 +152,8 @@ export default function ModalPagoMoneda({total,usuario,idPuntoVenta,onConfirmar,
  </>}
  </fieldset>
  {validacion&&<p className="text-amber-700 text-sm" role="status">{validacion}</p>}
+ {repetidas.map(r=><p key={r.Forma+r.Referencia} role="alert" className="text-sm rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-800">
+  <b>Referencia repetida:</b> la {FORMAS_ELECTRONICAS[r.Forma]?.Nombre} {r.Referencia} ya se usó en {r.ventas.map(v=>`la venta #${v.idPedido} (${fechaCorta(v.FechaAlta)})`).join(', ')}. Revisa que no sea el mismo pago antes de cobrar.</p>)}
  </>}
  {error&&<p role="alert" className="text-red-600 text-sm">{error}</p>}
  <div className="flex flex-wrap gap-2 pt-1">

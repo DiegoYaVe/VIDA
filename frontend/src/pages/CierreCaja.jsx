@@ -712,10 +712,18 @@ export default function CierreCaja() {
                 {ventas?.Electronicos?.length > 0 && (
                   <div className="card p-5 space-y-2">
                     <h3 className="font-semibold text-gray-700">Pagos electrónicos del turno</h3>
-                    <p className="text-xs text-gray-500">No están en la caja: revisa que hayan llegado al banco o a Zelle.</p>
+                    <p className="text-xs text-gray-500">No están en la caja: revisa que hayan llegado al banco o a Zelle (Reportes → Conciliación bancaria).</p>
                     {ventas.Electronicos.map(e => (
-                      <Row key={e.Forma} label={`${e.Nombre} (${e.Operaciones} ${e.Operaciones === 1 ? 'operación' : 'operaciones'})`}
-                        value={Number(e.Monto).toFixed(2) + ' ' + simbolo(e.Moneda)}/>
+                      <div key={e.Forma}>
+                        <Row label={`${e.Nombre} (${e.Operaciones} ${e.Operaciones === 1 ? 'operación' : 'operaciones'})`}
+                          value={Number(e.Monto).toFixed(2) + ' ' + simbolo(e.Moneda)}/>
+                        {/* Con la comisión del banco configurada: lo que llega a la cuenta */}
+                        {e.Neto != null && (
+                          <p className="text-xs text-gray-500 text-right">
+                            Comisión {e.ComisionPct}%: −{Number(e.Comision).toFixed(2)} · llega neto <b>{Number(e.Neto).toFixed(2)} {simbolo(e.Moneda)}</b>
+                          </p>
+                        )}
+                      </div>
                     ))}
                   </div>
                 )}

@@ -25,7 +25,7 @@ export function ModalDevolucion({ idPedido, onCerrar, onHecha }) {
     api.get(`/pedidos/${idPedido}/devoluciones`).then(r => {
       setD(r.data);
       setMoneda(r.data.pedido.MonedaPago === 'VES' ? 'VES' : 'USD');
-      if (['TARJETA'].includes(r.data.pedido.MetodoPago)) setMetodo('EXTERNO');
+      if (['TARJETA'].includes(r.data.pedido.MetodoPago) || r.data.pedido.Electronicos?.length) setMetodo('EXTERNO');
     }).catch(e => setError(e.response?.data?.error || 'No se pudo cargar la venta'));
   }, [idPedido]);
 
@@ -82,8 +82,18 @@ export function ModalDevolucion({ idPedido, onCerrar, onHecha }) {
                   </div>
                 ))}
               </div>
+              {/* La venta se cobró por un medio electrónico: se devuelve por el mismo */}
+              {d.pedido.Electronicos?.length > 0 && (
+                <div role="note" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+                  <p className="font-semibold">Esta venta se pagó con {d.pedido.Electronicos.map(e => `${e.Nombre}${e.Referencia ? ` (ref. ${e.Referencia})` : ''}`).join(' y ')}.</p>
+                  {d.pedido.Electronicos.some(e => e.Forma === 'BIOPAGO') &&
+                    <p><b>Biopago:</b> anula la operación también en el equipo Biopago del banco. Si ya pasó el día, el reverso se pide al banco.</p>}
+                  {d.pedido.Electronicos.some(e => e.Forma !== 'BIOPAGO') &&
+                    <p>Devuelve el dinero por el mismo medio (Pago Móvil, transferencia o Zelle) y anota la referencia en el motivo.</p>}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2 text-sm">
-                {[['EFECTIVO', 'Efectivo de la caja'], ['EXTERNO', 'Otro medio (tarjeta, Pago Móvil)']].map(([v, t]) => (
+                {[['EFECTIVO', 'Efectivo de la caja'], ['EXTERNO', 'Otro medio (tarjeta, Pago Móvil, Biopago, Zelle)']].map(([v, t]) => (
                   <label key={v} className={`flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer ${metodo === v ? 'border-vida-blue bg-blue-50' : 'border-gray-200'}`}>
                     <input type="radio" checked={metodo === v} onChange={() => setMetodo(v)} /> {t}
                   </label>

@@ -6,6 +6,7 @@ import { registrarAuditoria } from '../services/audit.service.js';
 import { tiendaEnAlcance } from '../services/alcance.service.js';
 import { devolverVenta, estadoDevoluciones } from '../services/devolucion.service.js';
 import { tasaDeLaVenta } from '../services/factura.service.js';
+import { pagosElectronicos } from '../services/pagoPos.service.js';
 import { enTransaccion, autorizador } from './facturas.controller.js';
 
 // GET /pedidos/:idPedido/devoluciones — lo vendido, lo ya devuelto y el historial
@@ -28,7 +29,10 @@ export async function verDevoluciones(request, reply) {
     try { tasa = (await tasaDeLaVenta(pool, request.user, p)).tasa; } catch { /* sin tasa: solo reembolso en USD */ }
     const { PagoMonedaJSON, ...pedido } = p;
     const pago = JSON.parse(PagoMonedaJSON || 'null');
-    return reply.send({ pedido: { ...pedido, MonedaPago: pago?.Moneda ?? 'USD' }, tasa, ...estado });
+    // Pagos electrónicos de la venta: la tienda los devuelve por el mismo medio
+    // (Biopago se anula en el equipo del banco); el panel lo recuerda.
+    const Electronicos = pagosElectronicos(pago);
+    return reply.send({ pedido: { ...pedido, MonedaPago: pago?.Moneda ?? 'USD', Electronicos }, tasa, ...estado });
   } catch (err) {
     request.log.error(err);
     return reply.code(500).send({ error: 'Error al consultar las devoluciones' });

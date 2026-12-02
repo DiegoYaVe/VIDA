@@ -133,20 +133,35 @@ function calcularCombinado(total,pago,tasa,modo,igtf=false) {
     TasaVESporUSD:tc,idTasa:tasa.idTasa,FechaTasa:tasa.FechaValor,Fuente:tasa.Fuente};
 }
 
+// Pagos electrónicos de UNA venta, con su referencia: [{Forma, Nombre,
+// Moneda, Monto, Referencia}]. Lee el desglose guardado (PagoMonedaJSON).
+export function pagosElectronicos(pagoMonedaJSON) {
+  if (!pagoMonedaJSON) return [];
+  const p = typeof pagoMonedaJSON === 'string' ? JSON.parse(pagoMonedaJSON) : pagoMonedaJSON;
+  const fila = (forma, moneda, monto, ref) => ({ Forma: forma, Nombre: FORMAS_ELECTRONICAS[forma]?.Nombre || forma,
+    Moneda: moneda, Monto: centavos(monto), Referencia: ref || null });
+  if (p?.Moneda === 'MIXTA')
+    return Object.entries(p.Desglose || {}).filter(([, d]) => Number(d.Electronico) > 0)
+      .map(([m, d]) => fila(d.Forma, m, d.Electronico, d.Referencia));
+  return Number(p?.Electronico) > 0 ? [fila(p.Forma, p.Moneda, p.Electronico, p.Referencia)] : [];
+}
+
+// Comisión del banco sobre un cobro: lo que de verdad llega a la cuenta.
+export function conComision(monto, pct) {
+  const p = Number(pct) || 0;
+  const comision = centavos(Number(monto) * p / 100);
+  return { ComisionPct: p, Comision: comision, Neto: centavos(Number(monto) - comision) };
+}
+
 // Pagos electrónicos de un conjunto de ventas, por forma y moneda, con cuántas
-// operaciones. Lee el desglose guardado en la venta (PagoMonedaJSON).
-export function electronicosPorForma(ventas) {
+// operaciones. `comisiones` ({FORMA: %}) agrega la comisión y lo neto.
+export function electronicosPorForma(ventas, comisiones = {}) {
   const res = {};
-  const sumar = (forma, moneda, monto) => {
-    const k = res[forma] ||= { Forma: forma, Nombre: FORMAS_ELECTRONICAS[forma]?.Nombre || forma, Moneda: moneda, Monto: 0, Operaciones: 0 };
-    k.Monto = centavos(k.Monto + Number(monto)); k.Operaciones++;
-  };
   for (const v of ventas || []) {
-    if (!v.PagoMonedaJSON) continue;
-    const p = typeof v.PagoMonedaJSON === 'string' ? JSON.parse(v.PagoMonedaJSON) : v.PagoMonedaJSON;
-    if (p.Moneda === 'MIXTA') {
-      for (const [m, d] of Object.entries(p.Desglose || {})) if (Number(d.Electronico) > 0) sumar(d.Forma, m, d.Electronico);
-    } else if (Number(p.Electronico) > 0) sumar(p.Forma, p.Moneda, p.Electronico);
+    for (const e of pagosElectronicos(v.PagoMonedaJSON)) {
+      const k = res[e.Forma] ||= { Forma: e.Forma, Nombre: e.Nombre, Moneda: e.Moneda, Monto: 0, Operaciones: 0 };
+      k.Monto = centavos(k.Monto + e.Monto); k.Operaciones++;
+    }
   }
-  return Object.values(res);
+  return Object.values(res).map(k => Number(comisiones[k.Forma]) > 0 ? { ...k, ...conComision(k.Monto, comisiones[k.Forma]) } : k);
 }

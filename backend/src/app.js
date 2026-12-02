@@ -39,6 +39,7 @@ import { cuponesRoutes }    from './routes/cupones.routes.js';
 import { cuentasRoutes }    from './routes/cuentas.routes.js';
 import { facturasRoutes, devolucionesRoutes } from './routes/facturas.routes.js';
 import { auditRoutes }      from './routes/audit.routes.js';
+import { conciliacionRoutes } from './routes/conciliacion.routes.js';
 import { bannersRoutes }    from './routes/banners.routes.js';
 import { marcarInactivos }  from './controllers/heartbeat.controller.js';
 import { expirarPedidosVencidos } from './controllers/pedidos.controller.js';
@@ -229,6 +230,7 @@ fastify.register(cuentasRoutes,    { prefix: '/api' });
 fastify.register(facturasRoutes,   { prefix: '/api' });
 fastify.register(devolucionesRoutes, { prefix: '/api' });
 fastify.register(auditRoutes,      { prefix: '/api' });
+fastify.register(conciliacionRoutes, { prefix: '/api' });
 fastify.register(bannersRoutes,    { prefix: '/api' });
 fastify.register(wsRoutes,         { prefix: '/api' });
 

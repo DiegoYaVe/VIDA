@@ -3,6 +3,7 @@ import { getPool, sql } from '../db/sqlserver.js';
 import { registrarAuditoria } from '../services/audit.service.js';
 import {efectivoPorMoneda,calcularArqueo,efectoMovimientos,conciliarTardias} from '../services/arqueo.service.js';
 import {importeCaja,electronicosPorForma} from '../services/pagoPos.service.js';
+import {comisionesDeTienda} from './conciliacion.controller.js';
 import { tiendaEnAlcance, filtroTiendasRed } from '../services/alcance.service.js';
 
 // ── Helper ──────────────────────────────────────────────────────────────────
@@ -85,8 +86,10 @@ export async function calcularTotales(pool, idBranch, idCuenta, idPuntoVenta, fe
   // efectivoPorMoneda solo cuenta las ventas en efectivo o mixtas; el resto
   // (tarjeta, Pago Móvil, Zelle…) solo entra al resumen de pagos electrónicos.
   const originales=efectivoPorMoneda(r.recordsets[1] || []);
+  // Con la comisión del banco de cada forma de pago: lo que llega neto
+  const comisiones=await comisionesDeTienda(pool,idBranch,idCuenta,idPuntoVenta);
   return {...r.recordset[0],EfectivoOriginalUSD:originales.USD,EfectivoOriginalVES:originales.VES,
-    Electronicos:electronicosPorForma(r.recordsets[1] || [])};
+    Electronicos:electronicosPorForma(r.recordsets[1] || [],comisiones)};
 }
 
 // ── Movimientos de caja del turno (egresos/ingresos/retiros/devoluciones) ───
