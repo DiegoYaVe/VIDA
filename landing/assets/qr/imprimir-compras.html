@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8" /><title>QR VIDA Compras</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  @page{size:A5;margin:0}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;color:#0a1d44;width:148mm;height:210mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6mm;text-align:center;padding:12mm;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .banda{position:fixed;left:0;right:0;top:0;height:10mm;background:linear-gradient(120deg,#1f7ec4,#36a93a)}
+  .logo{height:16mm}
+  h1{font-family:'Montserrat';font-weight:900;font-size:26pt;line-height:1.1}
+  p{font-size:12pt;color:#5b6b82;max-width:110mm}
+  .qr{width:85mm;height:85mm;padding:4mm;border:1.5mm solid #0a1d44;border-radius:6mm}
+  .url{font-weight:600;font-size:11pt;color:#1f7ec4}
+  .tiendas{display:flex;gap:4mm;align-items:center}
+  .tiendas img{height:11mm}
+</style></head>
+<body>
+  <div class="banda"></div>
+  <img class="logo" src="../logo-nav.png" alt="" />
+  <h1>Descarga VIDA Compras</h1>
+  <p>Pide tu agua VIDA y todo lo de la bodega sin salir de casa.</p>
+  <img class="qr" src="qr-compras.svg" alt="" />
+  <div class="url">comercializadoravida.com/app/</div>
+  <div class="tiendas"><img src="../app/google-play.png" alt="" /><img src="../app/app-store.svg" alt="" /></div>
+</body></html>

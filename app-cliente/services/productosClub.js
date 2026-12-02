@@ -27,12 +27,13 @@ export function plusDestacados(productos, sucursales, idTienda, max = 12) {
 
 // Para la pantalla "Productos Club VIDA": todos los PLUS, agrupados por tienda,
 // la más cercana primero. Devuelve [{ idPuntoVenta, NombreSucursal, DistanciaKm, productos[] }].
-export function plusPorTienda(productos, sucursales) {
+// `es`: qué productos entran (por defecto los PLUS; la pestaña Estrella usa EsEstrella)
+export function plusPorTienda(productos, sucursales, es = (p) => p.EsProductoPlus) {
   const rango = rangoTiendas(sucursales);
   const porId = new Map((sucursales || []).map((s) => [clave(s.idPuntoVenta), s]));
   const grupos = new Map();
   for (const p of productos || []) {
-    if (!p.EsProductoPlus) continue;
+    if (!es(p)) continue;
     const k = clave(p.idPuntoVenta);
     if (!grupos.has(k)) {
       const s = porId.get(k);

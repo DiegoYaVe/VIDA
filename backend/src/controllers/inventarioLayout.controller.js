@@ -91,14 +91,15 @@ export async function cargarLayout(request, reply) {
           .input('PrecioUSD', sql.Decimal(18, 4), d.PrecioUSD).input('CostoUSD', sql.Decimal(18, 4), d.CostoUSD)
           .input('StockMinimo', sql.Decimal(18, 4), d.StockMinimo ?? 0).input('EsProductoPlus', sql.Bit, d.EsProductoPlus ? 1 : 0)
           .input('AlicuotaIVA', sql.VarChar(10), d.AlicuotaIVA).input('PesoKg', sql.Decimal(10, 3), d.PesoKg)
+          .input('Piso', sql.Decimal(18, 4), d.PrecioPisoUSD ?? null).input('Techo', sql.Decimal(18, 4), d.PrecioTechoUSD ?? null)
           .input('Usu', sql.VarChar(20), String(idUsuario));
         if (f.accion === 'CREAR') {
           idProducto = await insertarConId(datos().input('Dueno', sql.BigInt, dueno), {
             tabla: 'VIDA_INVENTARIO_PRODUCTOS', idCol: 'idProducto',
             columnas: ['idCategoria', 'Nombre', 'Descripcion', 'SKU', 'CodigoBarras', 'UnidadMedida', 'UnidadesPorCaja', 'PrecioUSD',
-                       'CostoUSD', 'StockMinimo', 'EsProductoPlus', 'AlicuotaIVA', 'PesoKg', 'idPuntoVentaDueno', 'UsuAlta'],
+                       'CostoUSD', 'StockMinimo', 'EsProductoPlus', 'AlicuotaIVA', 'PesoKg', 'PrecioPisoUSD', 'PrecioTechoUSD', 'idPuntoVentaDueno', 'UsuAlta'],
             valores: ['@idCategoria', '@Nombre', '@Descripcion', '@SKU', '@CodigoBarras', '@UnidadMedida', '@UnidadesPorCaja', '@PrecioUSD',
-                      '@CostoUSD', '@StockMinimo', '@EsProductoPlus', '@AlicuotaIVA', '@PesoKg', '@Dueno', '@Usu'],
+                      '@CostoUSD', '@StockMinimo', '@EsProductoPlus', '@AlicuotaIVA', '@PesoKg', '@Piso', '@Techo', '@Dueno', '@Usu'],
           });
           resultado.creados++;
         } else if (f.accion === 'ACTUALIZAR') {
@@ -108,7 +109,8 @@ export async function cargarLayout(request, reply) {
               Descripcion=ISNULL(@Descripcion, Descripcion), SKU=ISNULL(@SKU, SKU), CodigoBarras=ISNULL(@CodigoBarras, CodigoBarras),
               UnidadMedida=@UnidadMedida, UnidadesPorCaja=ISNULL(@UnidadesPorCaja, UnidadesPorCaja), PrecioUSD=@PrecioUSD,
               CostoUSD=ISNULL(@CostoUSD, CostoUSD), StockMinimo=@StockMinimo, EsProductoPlus=@EsProductoPlus,
-              AlicuotaIVA=@AlicuotaIVA, PesoKg=ISNULL(@PesoKg, PesoKg), FechaMod=GETUTCDATE(), UsuMod=@Usu
+              AlicuotaIVA=@AlicuotaIVA, PesoKg=ISNULL(@PesoKg, PesoKg), PrecioPisoUSD=ISNULL(@Piso, PrecioPisoUSD),
+              PrecioTechoUSD=ISNULL(@Techo, PrecioTechoUSD), FechaMod=GETUTCDATE(), UsuMod=@Usu
             WHERE idBranch=@idBranch AND idCuenta=@idCuenta AND idProducto=@idProducto`);
           resultado.actualizados++;
         }

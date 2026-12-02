@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthStore } from '../store/authStore.js';
 import api from '../services/api.js';
+import { cargarMapLibre, buscarDireccion, ESTILO_MAPA, CENTRO_VENEZUELA } from '../services/mapaLibre.js';
 import { useToast } from '../components/Toast.jsx';
 import {
   Plus, Edit2, Power, Store, MapPin, Phone, Mail,
@@ -20,79 +21,65 @@ const FORM_VACIO = {
   Latitud: '', Longitud: '',
 };
 
-// ── Carga de Google Maps JS API (una sola vez) ──────────────────────────────
-// La key viene de frontend/.env → VITE_GOOGLE_MAPS_KEY (Maps JavaScript API).
-// Se usa para fijar la ubicación (lat/lng) de la tienda, que el repartidor toma
-// como destino.
-const GMAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY;
-let gmapsPromise = null;
-function cargarGoogleMaps() {
-  if (window.google && window.google.maps) return Promise.resolve(window.google.maps);
-  if (gmapsPromise) return gmapsPromise;
-  gmapsPromise = new Promise((resolve, reject) => {
-    if (!GMAPS_KEY) { reject(new Error('sinkey')); return; }
-    window.__vidaGmapsReady = () => resolve(window.google.maps);
-    const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GMAPS_KEY)}&callback=__vidaGmapsReady&loading=async`;
-    s.async = true;
-    s.onerror = () => reject(new Error('error'));
-    document.head.appendChild(s);
-  });
-  return gmapsPromise;
-}
-
-// Selector de ubicación en Google Maps. lat/lng son strings del form; onChange(lat,lng).
+// ── Selector de ubicación SIN Google (tarea 47) ─────────────────────────────
+// MapLibre + OpenFreeMap: gratis, sin key y sin límite. Antes era Google Maps y
+// no cargaba si faltaba la key o la facturación. La ubicación (lat/lng) de la
+// tienda es el destino del repartidor. lat/lng son strings del form; onChange(lat,lng).
 function MapaPicker({ lat, lng, onChange }) {
   const contRef = useRef(null);
   const mapRef  = useRef(null);
   const markRef = useRef(null);
-  const [estado, setEstado] = useState(GMAPS_KEY ? 'cargando' : 'sinkey'); // cargando | ok | error | sinkey
+  const [estado, setEstado] = useState('cargando'); // cargando | ok | error
+  const [busca, setBusca] = useState('');
+  const [resultados, setResultados] = useState(null);
+  const [buscando, setBuscando] = useState(false);
 
-  const tieneCoords = lat !== '' && lng !== '' && !isNaN(Number(lat)) && !isNaN(Number(lng));
+  const tieneCoords = lat !== '' && lng !== '' && lat != null && lng != null && !isNaN(Number(lat)) && !isNaN(Number(lng));
 
   useEffect(() => {
-    if (!GMAPS_KEY) { setEstado('sinkey'); return; }
     let cancelado = false;
-    cargarGoogleMaps().then((maps) => {
+    cargarMapLibre().then((ml) => {
       if (cancelado || !contRef.current || mapRef.current) return;
-      const centro = tieneCoords ? { lat: Number(lat), lng: Number(lng) } : { lat: 8.0, lng: -66.0 }; // Venezuela
-      const map = new maps.Map(contRef.current, {
-        center: centro, zoom: tieneCoords ? 15 : 6,
-        streetViewControl: false, mapTypeControl: false, fullscreenControl: false,
-      });
-      const poner = (la, ln, pan) => {
-        if (markRef.current) markRef.current.setPosition({ lat: la, lng: ln });
+      const centro = tieneCoords ? [Number(lng), Number(lat)] : CENTRO_VENEZUELA;
+      const map = new ml.Map({ container: contRef.current, style: ESTILO_MAPA, center: centro, zoom: tieneCoords ? 15 : 5 });
+      map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
+      const poner = (la, ln, volar) => {
+        if (markRef.current) markRef.current.setLngLat([ln, la]);
         else {
-          markRef.current = new maps.Marker({ position: { lat: la, lng: ln }, map, draggable: true });
-          markRef.current.addListener('dragend', () => {
-            const p = markRef.current.getPosition();
-            onChange(+p.lat().toFixed(6), +p.lng().toFixed(6));
+          markRef.current = new ml.Marker({ color: '#1f7ec4', draggable: true }).setLngLat([ln, la]).addTo(map);
+          markRef.current.on('dragend', () => {
+            const p = markRef.current.getLngLat();
+            onChange(+p.lat.toFixed(6), +p.lng.toFixed(6));
           });
         }
-        if (pan) map.panTo({ lat: la, lng: ln });
+        if (volar) map.flyTo({ center: [ln, la], zoom: Math.max(map.getZoom(), 16) });
       };
       if (tieneCoords) poner(Number(lat), Number(lng));
-      map.addListener('click', (e) => {
-        const la = e.latLng.lat(), ln = e.latLng.lng();
+      map.on('click', (e) => {
+        const { lat: la, lng: ln } = e.lngLat;
         poner(la, ln); onChange(+la.toFixed(6), +ln.toFixed(6));
       });
-      map.__poner = poner; // para el botón "Mi ubicación"
+      map.__poner = poner;
       mapRef.current = map;
       setEstado('ok');
-    }).catch((err) => { if (!cancelado) setEstado(err.message === 'sinkey' ? 'sinkey' : 'error'); });
-    return () => { cancelado = true; };
+    }).catch(() => { if (!cancelado) setEstado('error'); });
+    return () => { cancelado = true; mapRef.current?.remove(); mapRef.current = null; markRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const ir = (la, ln) => {
+    if (!mapRef.current) return;
+    mapRef.current.__poner(la, ln, true);
+    onChange(+la.toFixed(6), +ln.toFixed(6));
+  };
   const miUbicacion = () => {
-    if (!navigator.geolocation || !mapRef.current) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const la = pos.coords.latitude, ln = pos.coords.longitude;
-      mapRef.current.setCenter({ lat: la, lng: ln });
-      mapRef.current.setZoom(16);
-      mapRef.current.__poner(la, ln, true);
-      onChange(+la.toFixed(6), +ln.toFixed(6));
-    });
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => ir(pos.coords.latitude, pos.coords.longitude));
+  };
+  const buscar = async () => {
+    setBuscando(true);
+    try { setResultados(await buscarDireccion(busca)); } catch { setResultados([]); }
+    finally { setBuscando(false); }
   };
 
   return (
@@ -104,23 +91,39 @@ function MapaPicker({ lat, lng, onChange }) {
             className="text-xs font-semibold text-vida-blue hover:underline">Usar mi ubicación</button>
         )}
       </div>
-      {estado === 'sinkey' ? (
-        <div className="w-full rounded-xl border border-dashed border-gray-300 bg-gray-50 p-4 text-xs text-gray-500">
-          Falta configurar <code className="bg-gray-200 px-1 rounded">VITE_GOOGLE_MAPS_KEY</code> en <code className="bg-gray-200 px-1 rounded">frontend/.env</code> y reiniciar el servidor para ver el mapa de Google.
+      {estado === 'ok' && (
+        <div className="relative mb-2">
+          <div className="flex gap-2">
+            <input value={busca} onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } }}
+              placeholder="Buscar dirección (ej.: Av. Bolívar, Maturín)"
+              className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-xs" />
+            <button type="button" onClick={buscar} disabled={buscando || busca.trim().length < 3}
+              className="text-xs font-semibold px-3 rounded-lg bg-gray-100 text-gray-700 disabled:opacity-50">
+              {buscando ? 'Buscando…' : 'Buscar'}
+            </button>
+          </div>
+          {resultados && (
+            <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+              {resultados.length === 0
+                ? <p className="text-xs text-gray-500 p-2">No se encontró esa dirección. Prueba con la ciudad o una calle conocida, o toca el mapa.</p>
+                : resultados.map((r) => (
+                  <button key={`${r.lat},${r.lng}`} type="button" onClick={() => { ir(r.lat, r.lng); setResultados(null); }}
+                    className="block w-full text-left text-xs px-3 py-2 hover:bg-sky-50 border-b border-gray-50 last:border-0">{r.nombre}</button>
+                ))}
+            </div>
+          )}
         </div>
-      ) : (
-        <div ref={contRef} style={{ height: 220 }}
-          className="w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-100 z-0" />
       )}
-      {estado !== 'sinkey' && (
-        <p className="text-[11px] text-gray-400 mt-1">
-          {estado === 'error'
-            ? 'No se pudo cargar Google Maps (revisa la API key, su facturación y las restricciones de dominio).'
-            : tieneCoords
-              ? `Pin en ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)} — arrástralo o toca el mapa para ajustar. El repartidor llega a este punto.`
-              : 'Toca el mapa para colocar el pin donde está la tienda. El repartidor usará ese punto como destino.'}
-        </p>
-      )}
+      <div ref={contRef} style={{ height: 240 }}
+        className="w-full rounded-xl overflow-hidden border border-gray-200 bg-gray-100 z-0" />
+      <p className="text-[11px] text-gray-400 mt-1">
+        {estado === 'error'
+          ? 'No se pudo cargar el mapa (revisa tu conexión). Puedes escribir la latitud y longitud a mano.'
+          : tieneCoords
+            ? `Pin en ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)} — arrástralo o toca el mapa para ajustar. El repartidor llega a este punto.`
+            : 'Busca la dirección o toca el mapa para colocar el pin donde está la tienda. El repartidor usará ese punto como destino.'}
+      </p>
     </div>
   );
 }

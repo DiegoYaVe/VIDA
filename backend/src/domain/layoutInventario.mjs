@@ -18,6 +18,8 @@ export const COLUMNAS_LAYOUT = [
   { clave: 'IVA', titulo: 'IVA', ancho: 11, ayuda: 'General, Reducida o Exento. Vacío = General.' },
   { clave: 'Plus', titulo: 'Producto PLUS', ancho: 10, ayuda: 'Sí o No.' },
   { clave: 'PesoKg', titulo: 'Peso kg', ancho: 10 },
+  { clave: 'PrecioPisoUSD', titulo: 'Precio piso USD', ancho: 12, ayuda: 'Opcional: el precio más bajo al que se puede vender.' },
+  { clave: 'PrecioTechoUSD', titulo: 'Precio techo USD', ancho: 12, ayuda: 'Opcional: el precio más alto al que se puede vender.' },
   { clave: 'Descripcion', titulo: 'Descripción', ancho: 30 },
 ];
 export const UNIDADES = ['Pieza', 'Kg', 'Litro', 'Caja'];
@@ -27,7 +29,68 @@ export const MAX_FILAS_LAYOUT = 500;
 export const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[*]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-const POR_TITULO = new Map(COLUMNAS_LAYOUT.flatMap(c => [[normalizar(c.titulo), c.clave], [normalizar(c.clave), c.clave]]));
+// Otros nombres con que las tiendas llaman a las columnas en sus propias
+// plantillas (tarea 28: «Plantilla_Inventario_Sencilla» de las tiendas).
+const SINONIMOS = {
+  Nombre: ['producto', 'nombre del producto', 'nombre', 'articulo', 'descripcion corta'],
+  SKU: ['sku', 'codigo', 'codigo interno', 'cod'],
+  CodigoBarras: ['codigo de barras', 'codigo barras', 'cod. barras', 'ean', 'barras'],
+  Categoria: ['categoria', 'rubro', 'departamento'],
+  Unidad: ['unidad', 'unidad de medida', 'u. medida', 'medida'],
+  UnidadesPorCaja: ['unidades por caja', 'unid. por caja', 'piezas por caja'],
+  PrecioUSD: ['precio venta usd', 'precio de venta usd', 'precio de venta', 'precio venta', 'precio usd', 'precio', 'pvp'],
+  CostoUSD: ['costo proveedor usd', 'costo proveedor', 'costo usd', 'costo', 'costo de compra', 'precio de compra'],
+  StockMinimo: ['stock minimo (alerta)', 'stock minimo', 'minimo', 'existencia minima'],
+  Existencia: ['existencia inicial tienda', 'existencia inicial', 'existencia', 'stock', 'cantidad', 'inventario'],
+  IVA: ['iva', 'alicuota iva', 'impuesto'],
+  Plus: ['producto plus', 'plus'],
+  PesoKg: ['peso por unidad (kg)', 'peso (kg)', 'peso kg', 'peso'],
+  PrecioPisoUSD: ['precio piso usd', 'precio piso', 'piso'],
+  PrecioTechoUSD: ['precio techo usd', 'precio techo', 'techo'],
+  Descripcion: ['descripcion', 'detalle', 'notas', 'descripcion / notas', 'descripcion/notas', 'observaciones'],
+};
+const POR_TITULO = new Map([
+  ...COLUMNAS_LAYOUT.flatMap(c => [[normalizar(c.titulo), c.clave], [normalizar(c.clave), c.clave]]),
+  ...Object.entries(SINONIMOS).flatMap(([clave, nombres]) => nombres.map(n => [normalizar(n), clave])),
+]);
+export const claveDeEncabezado = (titulo) => POR_TITULO.get(normalizar(titulo)) || null;
+
+// Hoja leída como filas de celdas (XLSX header:1) → filas con claves internas.
+// Busca la fila de encabezados en las primeras 15 (las plantillas suelen
+// traer un título arriba) y toma la que reconoce más columnas, con «Nombre».
+// `fila` = número de fila en el Excel. Devuelve también qué columnas se
+// reconocieron y cuáles no, para explicarlo si algo falta.
+export function filasDesdeMatriz(matriz) {
+  const filasHoja = Array.isArray(matriz) ? matriz : [];
+  let mejor = null;
+  filasHoja.slice(0, 15).forEach((celdas, i) => {
+    const claves = (celdas || []).map(c => claveDeEncabezado(c));
+    const n = new Set(claves.filter(Boolean)).size;
+    if (claves.includes('Nombre') && n >= 2 && (!mejor || n > mejor.n)) mejor = { i, claves, n };
+  });
+  if (!mejor) return { filas: [], encabezadoFila: null, reconocidas: [], ignoradas: [] };
+  const titulos = filasHoja[mejor.i] || [];
+  const usada = new Set();
+  const claves = mejor.claves.map(k => (k && !usada.has(k) ? (usada.add(k), k) : null));   // una columna por campo
+  const filas = [];
+  for (let r = mejor.i + 1; r < filasHoja.length; r++) {
+    const f = { fila: r + 1 };
+    let algo = false;
+    claves.forEach((k, c) => {
+      if (!k) return;
+      const v = (filasHoja[r] || [])[c];
+      const valor = typeof v === 'string' ? v.trim() : v;
+      if (valor !== '' && valor != null) { f[k] = valor; algo = true; }
+    });
+    // Las filas de totales al pie de la plantilla no son productos
+    if (algo && f.Nombre != null && !/^(sub)?totale?s?$/.test(normalizar(f.Nombre))) filas.push(f);
+  }
+  return {
+    filas, encabezadoFila: mejor.i + 1,
+    reconocidas: titulos.filter((t, c) => claves[c]).map(String),
+    ignoradas: titulos.filter((t, c) => !claves[c] && String(t ?? '').trim()).map(String),
+  };
+}
 
 // Filas leídas del Excel (objetos con los encabezados como llaves) → filas con
 // claves internas. Las filas sin nada escrito se saltan; `fila` = número de la
@@ -97,6 +160,11 @@ export function planCarga(filas, { categorias = [], existentes = [], puedeCrearC
     else errores.push(`La categoría «${nomCat}» no existe: elige una de la hoja Categorías`);
 
     d.UnidadMedida = UNIDAD[normalizar(f.Unidad)] || null;
+    // «1kg», «500 g», «1 L»: es la presentación de un empaque → se vende por pieza
+    if (!d.UnidadMedida && /^\d+([.,]\d+)?\s*(kg|kgs|g|gr|grs|gramos|l|lt|lts|litro|litros|ml|cc)$/.test(normalizar(f.Unidad))) {
+      d.UnidadMedida = 'Pieza';
+      avisos.push(`La unidad «${f.Unidad}» se tomó como Pieza (un empaque de ${f.Unidad})`);
+    }
     if (!f.Unidad) errores.push('Falta la unidad');
     else if (!d.UnidadMedida) errores.push(`Unidad «${f.Unidad}» no válida: usa Pieza, Kg, Litro o Caja`);
     const upc = numero(f.UnidadesPorCaja);
@@ -111,12 +179,18 @@ export function planCarga(filas, { categorias = [], existentes = [], puedeCrearC
     else if (Number.isNaN(precio) || precio < 0) errores.push('Precio de venta no válido');
     else d.PrecioUSD = Math.round(precio * 10000) / 10000;
 
-    for (const [k, nombre] of [['CostoUSD', 'Costo'], ['StockMinimo', 'Stock mínimo'], ['Existencia', 'Existencia'], ['PesoKg', 'Peso']]) {
+    for (const [k, nombre] of [['CostoUSD', 'Costo'], ['StockMinimo', 'Stock mínimo'], ['Existencia', 'Existencia'], ['PesoKg', 'Peso'],
+                               ['PrecioPisoUSD', 'Precio piso'], ['PrecioTechoUSD', 'Precio techo']]) {
       const n = numero(f[k]);
       if (n == null) { d[k] = null; continue; }
       if (Number.isNaN(n) || n < 0) errores.push(`${nombre} no válido`);
       else d[k] = Math.round(n * 10000) / 10000;
     }
+
+    if (d.PrecioPisoUSD != null && d.PrecioTechoUSD != null && d.PrecioPisoUSD > d.PrecioTechoUSD)
+      errores.push('El precio piso no puede ser mayor que el precio techo');
+    else if (d.PrecioUSD != null && ((d.PrecioPisoUSD != null && d.PrecioUSD < d.PrecioPisoUSD) || (d.PrecioTechoUSD != null && d.PrecioUSD > d.PrecioTechoUSD)))
+      avisos.push('El precio de venta queda fuera del rango piso–techo');
 
     if (f.IVA == null || f.IVA === '') d.AlicuotaIVA = 'GENERAL';
     else if (IVA[normalizar(f.IVA)]) d.AlicuotaIVA = IVA[normalizar(f.IVA)];

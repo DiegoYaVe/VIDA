@@ -113,6 +113,7 @@ function ModalPedido({ idPedido, idBranch, idCuenta, puedeEscribir, repartidores
         idRepartidor: idRepAsignar ? parseInt(idRepAsignar) : undefined,
       });
       setNotas('');
+      window.dispatchEvent(new Event('vida:pendientes'));
       await cargar();
       onActualizado();
     } catch (err) {

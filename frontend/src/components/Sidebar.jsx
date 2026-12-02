@@ -10,6 +10,40 @@ import { useAuthStore } from '../store/authStore.js';
 import { LogOut, ChevronRight, ChevronsLeft, ChevronsRight, X } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { portalDeUsuario, PORTAL_LABEL, PORTAL_BADGE } from '../config/portales.js';
+import api from '../services/api.js';
+
+// Notificaciones rojas del menú (tarea 33): cuánto hay que atender en cada
+// módulo. Se piden al entrar, cada minuto, al volver a la pestaña y cuando
+// otra pantalla avisa con el evento «vida:pendientes» (tras aprobar, cobrar…).
+function usePendientes(activo) {
+  const [conteos, setConteos] = useState({});
+  useEffect(() => {
+    if (!activo) return undefined;
+    let vivo = true;
+    const cargar = () => api.get('/dashboard/pendientes', { silencioso: true })
+      .then(r => { if (vivo) setConteos(r.data?.conteos || {}); }).catch(() => {});
+    cargar();
+    const t = setInterval(cargar, 60000);
+    const alVolver = () => { if (document.visibilityState === 'visible') cargar(); };
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('vida:pendientes', cargar);
+    return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('vida:pendientes', cargar); };
+  }, [activo]);
+  return conteos;
+}
+
+function Globo({ n, flotante }) {
+  if (!(n > 0)) return null;
+  const texto = n > 9 ? '9+' : String(n);
+  return (
+    <span aria-label={`${n} pendiente${n === 1 ? '' : 's'}`}
+      className={`min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black leading-none
+        inline-flex items-center justify-center tabular-nums shadow-sm ring-2 ring-white
+        ${flotante ? 'absolute -top-1.5 -right-2' : 'shrink-0'}`}>
+      {texto}
+    </span>
+  );
+}
 
 const CLAVE = 'vida_sidebar_colapsada';
 
@@ -78,7 +112,8 @@ function Tooltip({ texto, visible, children }) {
 }
 
 export default function Sidebar({ abiertoMovil = false, onCerrarMovil }) {
-  const { usuario, pantallas, logout } = useAuthStore();
+  const { usuario, pantallas, logout, accessToken } = useAuthStore();
+  const pendientes = usePendientes(!!accessToken);
   const navigate = useNavigate();
   const portal = portalDeUsuario(usuario);
   const [preferencia, setColapsada] = useState(leerPreferencia);
@@ -188,8 +223,12 @@ export default function Sidebar({ abiertoMovil = false, onCerrarMovil }) {
                 `sidebar-item ${isActive ? 'active' : ''} ${colapsada ? '!px-0 justify-center !gap-0 h-11' : ''}`
               }
             >
-              <span className="shrink-0"><DynamicIcon name={p.Icono} size={colapsada ? 20 : 18} /></span>
+              <span className="shrink-0 relative">
+                <DynamicIcon name={p.Icono} size={colapsada ? 20 : 18} />
+                {colapsada && <Globo n={pendientes[p.Link]} flotante />}
+              </span>
               <span className={`flex-1 ${etiqueta}`}>{p.Nombre}</span>
+              {!colapsada && <Globo n={pendientes[p.Link]} />}
               {!colapsada && <ChevronRight size={14} className="opacity-40 shrink-0" />}
             </NavLink>
           </Tooltip>

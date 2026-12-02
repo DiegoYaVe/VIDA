@@ -12,6 +12,7 @@ import { useAuthStore } from '../store/authStore.js';
 import { useWebSocket } from '../hooks/useWebSocket.js';
 import { useToast } from '../components/Toast.jsx';
 import { TabPedirVida, ModalPedidoVida, BadgeVida } from '../components/ReabastoVida.jsx';
+import CatalogoVacio from '../components/CatalogoVacio.jsx';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const FECHA = (f) => f ? new Date(f).toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -159,7 +160,7 @@ function TabPedir({ matriz, puntosVenta, onPedidoCreado }) {
                 </div>
               );
             })}
-            {productos.length === 0 && <p className="col-span-2 text-center text-gray-400 py-10 text-sm">Sin productos en el catálogo</p>}
+            {productos.length === 0 && <div className="col-span-2"><CatalogoVacio filtrando={!!q.trim()} /></div>}
           </div>
         )}
       </div>

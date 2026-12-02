@@ -10,6 +10,7 @@ import {
   subirImagenProducto,
 } from '../controllers/inventario.controller.js';
 import { cargarLayout } from '../controllers/inventarioLayout.controller.js';
+import { colorCategoria, imagenCategoria } from '../controllers/appPublicidad.controller.js';
 
 // Roles que pueden escribir (alta/edición)
 const ESCRITURA = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN_ESTADO', 'ADMIN'];
@@ -28,6 +29,12 @@ export async function inventarioRoutes(fastify) {
 
   fastify.put('/inventario/categorias/:idCategoria',
     { preHandler: [requireRole(...ESCRITURA)] }, editarCategoria);
+
+  // Foto y color de la categoría en la app (tarea 40; el controlador deja solo a VIDA)
+  fastify.put('/inventario/categorias/:idCategoria/app',
+    { preHandler: [requireRole(...ESCRITURA)] }, colorCategoria);
+  fastify.post('/inventario/categorias/:idCategoria/imagen',
+    { preHandler: [requireRole(...ESCRITURA)] }, imagenCategoria);
 
   fastify.patch('/inventario/categorias/:idCategoria/status',
     { preHandler: [requireRole(...ESCRITURA)] }, toggleCategoria);

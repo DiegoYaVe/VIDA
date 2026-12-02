@@ -90,8 +90,15 @@ function SelectField({ label, children, ...props }) {
 // ══════════════════════════════════════════════════════════════════════════
 // MODAL — CATEGORÍA
 // ══════════════════════════════════════════════════════════════════════════
-function ModalCategoria({ data, onClose, onSaved }) {
+// Colores sugeridos para la tarjeta de la categoría en la app (los de VIDA primero)
+const COLORES_CATEGORIA = ['#5BBE6A', '#54C4E0', '#1E88E5', '#F9A825', '#EF6C00', '#E53935', '#8E24AA', '#00897B'];
+
+function ModalCategoria({ data, esVida, onClose, onSaved }) {
   const toast = useToast();
+  // Foto y color de la categoría en la app VIDA Compras (tarea 40, solo VIDA)
+  const [color, setColor] = useState(data?.ColorCategoria || '');
+  const [foto, setFoto] = useState(null);
+  const [vistaFoto, setVistaFoto] = useState(data?.ImagenCategoria ? `${API_ORIGIN}${data.ImagenCategoria}` : null);
   const [form, setForm] = useState({
     Nombre: data?.Nombre || '',
     Descripcion: data?.Descripcion || '',
@@ -106,13 +113,24 @@ function ModalCategoria({ data, onClose, onSaved }) {
     if (!form.Nombre.trim()) { setError('El nombre es requerido'); return; }
     setSaving(true);
     try {
-      if (data?.idCategoria) {
-        await api.put(`/inventario/categorias/${data.idCategoria}`, form);
-        toast.success('Categoría actualizada', form.Nombre);
+      let id = data?.idCategoria;
+      if (id) {
+        await api.put(`/inventario/categorias/${id}`, form);
       } else {
-        await api.post('/inventario/categorias', form);
-        toast.success('Categoría creada', form.Nombre);
+        const r = await api.post('/inventario/categorias', form);
+        id = r.data?.idCategoria;
       }
+      if (esVida && id) {
+        if ((color || '') !== (data?.ColorCategoria || '')) {
+          await api.put(`/inventario/categorias/${id}/app`, { ColorCategoria: color });
+        }
+        if (foto) {
+          const fd = new FormData();
+          fd.append('imagen', foto);
+          await api.post(`/inventario/categorias/${id}/imagen`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+        }
+      }
+      toast.success(data?.idCategoria ? 'Categoría actualizada' : 'Categoría creada', form.Nombre);
       onSaved();
     } catch (err) {
       setError(err.response?.data?.error || 'Error al guardar');
@@ -132,6 +150,48 @@ function ModalCategoria({ data, onClose, onSaved }) {
           onChange={e => setForm(f => ({ ...f, Icono: e.target.value }))} />
         <InputField label="Orden" type="number" value={form.OrdenCategoria}
           onChange={e => setForm(f => ({ ...f, OrdenCategoria: parseInt(e.target.value) || 0 }))} />
+        {esVida && (
+          <div className="border border-gray-100 rounded-2xl p-3 space-y-3 bg-gray-50">
+            <div>
+              <p className="text-xs font-bold text-gray-700">Cómo se ve en la app VIDA Compras</p>
+              <p className="text-[11px] text-gray-500">Sale en la pantalla Categorías, en una tarjeta con su foto y su color. Sin foto, la app usa la de un producto de la categoría.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="relative w-24 h-24 rounded-2xl overflow-hidden bg-white border border-gray-200 flex-shrink-0">
+                <div className="absolute -top-6 -right-6 w-14 h-14 rotate-45" style={{ background: color || '#5BBE6A' }} />
+                {vistaFoto
+                  ? <img src={vistaFoto} alt="" className="absolute inset-x-2 bottom-1 h-14 w-20 object-contain" />
+                  : <div className="absolute inset-0 flex items-center justify-center text-gray-300"><DynamicIcon name={form.Icono} size={28} /></div>}
+                <p className="absolute top-1 left-2 right-6 text-[10px] font-black text-gray-800 leading-tight truncate">{form.Nombre || 'Categoría'}</p>
+              </div>
+              <div className="flex-1 space-y-2">
+                <label className="block">
+                  <span className="text-xs font-bold text-gray-600">Foto (JPG, PNG o WebP, máx. 5 MB)</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="block w-full text-xs mt-1"
+                    onChange={e => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      if (f.size > 5 * 1024 * 1024) { setError('La foto pesa más de 5 MB'); return; }
+                      setFoto(f); setVistaFoto(URL.createObjectURL(f));
+                    }} />
+                </label>
+                <div>
+                  <span className="text-xs font-bold text-gray-600">Color de la tarjeta</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1 items-center">
+                    {COLORES_CATEGORIA.map(c => (
+                      <button key={c} type="button" onClick={() => setColor(c)} title={c}
+                        className={`w-6 h-6 rounded-full border-2 ${color === c ? 'border-gray-800' : 'border-white'} shadow-sm`}
+                        style={{ background: c }} />
+                    ))}
+                    <input type="color" value={color || '#5BBE6A'} onChange={e => setColor(e.target.value.toUpperCase())}
+                      className="w-7 h-7 rounded cursor-pointer" title="Otro color" />
+                    {color && <button type="button" onClick={() => setColor('')} className="text-[11px] text-gray-500 underline">Sin color</button>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose}
             className="flex-1 border border-gray-200 rounded-xl py-2 text-sm font-bold text-gray-600 hover:bg-gray-50 transition">
@@ -633,8 +693,12 @@ function ModalMovimiento({ producto, puntoVentaInicial, onClose, onSaved }) {
 // ══════════════════════════════════════════════════════════════════════════
 // PESTAÑA — CATEGORÍAS
 // ══════════════════════════════════════════════════════════════════════════
-function TabCategorias({ puedeEscribir }) {
+function TabCategorias({ puedeEscribir, usuario }) {
   const toast = useToast();
+  // Solo VIDA define cómo se ve la categoría en la app (foto y color)
+  const [opera, setOpera] = useState(false);
+  useEffect(() => { api.get('/matriz').then(r => setOpera(!!r.data?.operaMatriz)).catch(() => {}); }, []);
+  const esVida = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN_ESTADO'].includes(usuario?.TipoUsuario) || opera;
   const [categorias, setCategorias] = useState([]);
   const [loading, setLoading]       = useState(true);
   const [modal, setModal]           = useState(null); // null | { data? }
@@ -686,10 +750,16 @@ function TabCategorias({ puedeEscribir }) {
           {categorias.map(cat => (
             <div key={cat.idCategoria}
               className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-3 shadow-sm">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0"
-                style={{ background: 'linear-gradient(135deg, #54C4E0, #5BBE6A)' }}>
-                <DynamicIcon name={cat.Icono} size={18} />
-              </div>
+              {cat.ImagenCategoria ? (
+                <img src={`${API_ORIGIN}${cat.ImagenCategoria}`} alt=""
+                  className="w-10 h-10 rounded-xl object-cover flex-shrink-0 border-2"
+                  style={{ borderColor: cat.ColorCategoria || '#5BBE6A' }} />
+              ) : (
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white flex-shrink-0"
+                  style={{ background: cat.ColorCategoria || 'linear-gradient(135deg, #54C4E0, #5BBE6A)' }}>
+                  <DynamicIcon name={cat.Icono} size={18} />
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-800 text-sm truncate">{cat.Nombre}</p>
                 {cat.Descripcion && <p className="text-xs text-gray-400 truncate">{cat.Descripcion}</p>}
@@ -716,6 +786,7 @@ function TabCategorias({ puedeEscribir }) {
       {modal !== null && (
         <ModalCategoria
           data={modal.data}
+          esVida={esVida}
           onClose={() => setModal(null)}
           onSaved={() => { setModal(null); cargar(); }}
         />
@@ -1089,7 +1160,7 @@ export default function Inventario() {
 
       {/* Contenido */}
       {tab === 'productos'  && <TabProductos  puedeEscribir={puedeEscribir} usuario={usuario} />}
-      {tab === 'categorias' && <TabCategorias puedeEscribir={puedeEscribir} />}
+      {tab === 'categorias' && <TabCategorias puedeEscribir={puedeEscribir} usuario={usuario} />}
       {tab === 'stock'      && <TabStock      puedeEscribir={puedeEscribir} usuario={usuario} />}
     </div>
   );

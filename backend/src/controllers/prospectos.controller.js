@@ -6,7 +6,7 @@
 import { getPool, sql } from '../db/sqlserver.js';
 import { conIdUnico } from '../db/idUnico.js';
 import { enviarCorreo, correoConfigurado, plantillaCorreo } from '../services/correo.service.js';
-import { validarRegistro, INTERESES, STATUS_PROSPECTO } from '../services/prospectos.service.js';
+import { validarRegistro, INTERESES, STATUS_PROSPECTO, destinatariosAviso } from '../services/prospectos.service.js';
 import { ordenSql, limiteSeguro } from '../services/ordenLista.js';
 
 // La página web no tiene sesión: los registros van a la cuenta de VIDA.
@@ -35,7 +35,7 @@ export async function registrarProspecto(request, reply) {
                 VALUES (@b,@c,@id,@Nombre,@Email,@Telefono,@Interes,@Mensaje)`);
       return id;
     });
-    avisarPorCorreo(d, request.log);
+    avisarPorCorreo(pool, d, request.log);
     return reply.code(201).send({ ok: true, idProspecto });
   } catch (err) {
     request.log.error(err);
@@ -43,13 +43,22 @@ export async function registrarProspecto(request, reply) {
   }
 }
 
-// Aviso a VIDA (PROSPECTOS_CORREO o, si no hay, el buzón que envía los correos).
-// Si el correo falla, el registro igual quedó guardado.
-function avisarPorCorreo(d, log) {
-  const para = process.env.PROSPECTOS_CORREO || process.env.EMAIL_USER;
-  if (!correoConfigurado() || !para) return;
-  enviarCorreo({
-    to: para,
+// Aviso a VIDA: a cada SUPER_ADMIN activo con correo (tarea 53) y al buzón de
+// VIDA (PROSPECTOS_CORREO o, si no hay, el que envía los correos). Un correo
+// por persona, para no mostrar los correos de unos a otros. Si el correo
+// falla, el registro igual quedó guardado y se ve en el panel.
+async function avisarPorCorreo(pool, d, log) {
+  if (!correoConfigurado()) return;
+  let superAdmins = [];
+  try {
+    superAdmins = (await pool.request().input('b', sql.BigInt, ID_BRANCH).input('c', sql.BigInt, ID_CUENTA)
+      .query(`SELECT Correo FROM VIDA_CUENTA_USUARIOS
+              WHERE idBranch=@b AND idCuenta=@c AND TipoUsuario='SUPER_ADMIN'
+                AND ISNULL(Status,'ACTIVO')='ACTIVO' AND Correo IS NOT NULL`)).recordset.map((x) => x.Correo);
+  } catch (e) { log?.warn?.({ err: e.message }, 'No se pudieron leer los correos de los SUPER_ADMIN'); }
+  const para = destinatariosAviso(superAdmins, [process.env.PROSPECTOS_CORREO || process.env.EMAIL_USER]);
+  await Promise.allSettled(para.map((to) => enviarCorreo({
+    to,
     subject: `Nuevo registro en la web: ${d.Nombre}`,
     html: plantillaCorreo({
       saludo: 'Llegó un registro desde comercializadoravida.com',
@@ -59,7 +68,7 @@ function avisarPorCorreo(d, log) {
       ],
       pie: 'Atiéndelo en el panel: Portal Corporativo → Registros de la web.',
     }),
-  }).catch((e) => log?.warn?.({ err: e.message }, 'No se pudo avisar por correo del registro web'));
+  }).catch((e) => log?.warn?.({ err: e.message, to }, 'No se pudo avisar por correo del registro web'))));
 }
 
 // GET /prospectos?status=&search=&page=&limit=  (VIDA)

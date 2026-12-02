@@ -4,11 +4,24 @@
 
 export const INTERESES = {
   tienda: 'Abrir una Tienda VIDA',
+  asesor: 'Ser asesor comercial (punto de venta de una tienda)',
   proveedor: 'Ser proveedor o aliado',
   inversion: 'Invertir / asociarme',
   info: 'Información general',
 };
 export const STATUS_PROSPECTO = ['NUEVO', 'CONTACTADO', 'CONVERTIDO', 'DESCARTADO'];
+
+// A quién avisar de un registro nuevo (tarea 53): a cada SUPER_ADMIN con correo
+// y al buzón de VIDA. Sin repetir y solo correos con forma válida.
+export function destinatariosAviso(correosSuperAdmin = [], extra = []) {
+  const vistos = new Set(), out = [];
+  for (const c of [...correosSuperAdmin, ...extra]) {
+    const v = String(c ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || vistos.has(v)) continue;
+    vistos.add(v); out.push(v);
+  }
+  return out;
+}
 
 const texto = (v, max) => String(v ?? '').replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 

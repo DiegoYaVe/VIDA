@@ -154,7 +154,7 @@ export default function ProductosPorAprobar({ onCambio }) {
   async function rechazar() {
     try {
       await api.post(`/proveedores/productos-nuevos/${rechazando.idNuevo}/rechazar`, { Motivo: rechazando.motivo || undefined });
-      setRechazando(null); cargar(); onCambio?.();
+      setRechazando(null); cargar(); onCambio?.(); window.dispatchEvent(new Event('vida:pendientes'));
     } catch (e) { setError(e.response?.data?.error || 'No se pudo rechazar'); }
   }
 
@@ -219,7 +219,7 @@ export default function ProductosPorAprobar({ onCambio }) {
 
       {aprobando && (
         <ModalAprobar nuevo={aprobando} categorias={categorias} onClose={() => setAprobando(null)}
-          onHecho={() => { setAprobando(null); cargar(); onCambio?.(); }} />
+          onHecho={() => { setAprobando(null); cargar(); onCambio?.(); window.dispatchEvent(new Event('vida:pendientes')); }} />
       )}
       {rechazando && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Rechazar producto">

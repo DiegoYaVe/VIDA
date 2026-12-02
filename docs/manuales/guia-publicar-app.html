@@ -1,0 +1,238 @@
+<!doctype html>
+<!-- Fuente del PDF frontend/public/manuales/guia-publicar-app.pdf (tarea 44).
+     Para regenerarlo: node docs/manuales/generar-pdf.mjs -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía: cómo publicar en la app VIDA Compras · Comercializadora VIDA</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0A1E3F; --navy-2: #16345E; --navy-light: #E9EEF5;
+    --green: #5BBE6A; --green-dark: #46A657; --green-light: #EAF7EE;
+    --aqua: #54C4E0; --amber: #F2B01E; --amber-light: #FDF4DC;
+    --ink: #1F2937; --muted: #5B6573; --rule: #E3E8EE;
+  }
+  @page { size: A4; margin: 18mm 18mm 20mm 18mm;
+    @bottom-left { content: "Comercializadora VIDA · Guía para publicar en la app"; font: 600 8pt 'Nunito', sans-serif; color: #8A94A3; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 700 8pt 'Nunito', sans-serif; color: #8A94A3; }
+  }
+  @page portada { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: 'Nunito', 'Segoe UI', sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; }
+
+  /* ── Portada ── */
+  .portada { page: portada; height: 297mm; width: 210mm; display: flex; flex-direction: column; break-after: page; }
+  .portada .arriba { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 22mm; text-align: center; }
+  .portada img { width: 120mm; margin-bottom: 18mm; }
+  .portada .eyebrow { font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--green-dark); font-size: 10pt; margin-bottom: 4mm; }
+  .portada h1 { font-size: 30pt; line-height: 1.12; margin: 0 0 6mm; color: var(--navy); font-weight: 900; }
+  .portada .sub { font-size: 12.5pt; color: var(--muted); max-width: 140mm; margin: 0 auto; }
+  .portada .sellos { display: flex; gap: 6mm; justify-content: center; margin-top: 12mm; }
+  .portada .abajo { background: var(--navy); color: #fff; padding: 10mm 22mm; display: flex; justify-content: space-between; align-items: center; font-size: 9.5pt; }
+  .portada .abajo b { color: var(--aqua); }
+  .franja { height: 4mm; background: linear-gradient(90deg, var(--aqua), var(--green)); }
+
+  /* ── Etiquetas como en el sistema ── */
+  .tag { display: inline-block; font-weight: 900; font-size: 8pt; padding: 1px 7px; border-radius: 5px; color: #fff; letter-spacing: .02em; white-space: nowrap; vertical-align: 1px; }
+  .tag.plus { background: var(--amber); }
+  .tag.estrella { background: var(--navy); }
+  .portada .tag { font-size: 12pt; padding: 4px 14px; border-radius: 8px; }
+
+  /* ── Contenido ── */
+  .intro { background: var(--navy-light); border-left: 4px solid var(--navy); border-radius: 0 8px 8px 0; padding: 5mm 6mm; margin-bottom: 7mm; }
+  h2 { font-size: 15pt; color: var(--navy); margin: 9mm 0 3mm; font-weight: 900; display: flex; align-items: center; gap: 3mm; break-after: avoid; }
+  h2 .num { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: linear-gradient(135deg, var(--aqua), var(--green)); color: #fff; font-size: 11pt; display: inline-flex; align-items: center; justify-content: center; }
+  h3 { font-size: 11pt; color: var(--navy); margin: 5mm 0 2mm; font-weight: 800; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.5mm; }
+  b, strong { color: var(--navy); }
+  .seccion { }
+  .junta { break-inside: avoid; }
+  .pasos > li, .clave, .dos { break-inside: avoid; }
+  .nueva-pagina { break-before: page; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 2.5mm 3mm; font-weight: 800; }
+  td { padding: 2.5mm 3mm; border-top: 1px solid var(--rule); vertical-align: top; }
+  tr:nth-child(even) td { background: #F7F9FB; }
+  td:first-child { font-weight: 700; color: var(--navy); }
+  .nota { font-size: 9pt; color: var(--muted); }
+  .clave { background: var(--green-light); border-radius: 8px; padding: 4mm 5mm; margin: 3mm 0 4mm; border: 1px solid #CDEBD4; break-inside: avoid; }
+  .clave.estrella { background: var(--navy-light); border-color: #CBD6E6; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 3mm 0 4mm; }
+  .tarjeta { border: 1px solid var(--rule); border-radius: 10px; padding: 4mm 5mm; break-inside: avoid; }
+  .tarjeta.plus { border-top: 4px solid var(--amber); }
+  .tarjeta.estrella { border-top: 4px solid var(--navy); }
+  .tarjeta h3 { margin-top: 0; }
+  .pasos { counter-reset: paso; list-style: none; padding-left: 0; }
+  .pasos > li { counter-increment: paso; position: relative; padding-left: 9mm; margin-bottom: 2.2mm; }
+  .pasos > li::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 8.5pt; display: flex; align-items: center; justify-content: center; }
+  .check { list-style: none; padding-left: 0; }
+  .check li { padding-left: 7mm; position: relative; }
+  .check li::before { content: ""; position: absolute; left: 0; top: 1.2mm; width: 3.6mm; height: 3.6mm; border: 1.5px solid var(--green-dark); border-radius: 3px; }
+  .faq { break-inside: avoid; margin-bottom: 3.5mm; }
+  .faq b { display: block; margin-bottom: .5mm; }
+  .reglas { background: var(--navy); color: #fff; border-radius: 12px; padding: 6mm 8mm; margin-top: 5mm; break-inside: avoid; }
+  .reglas h2 { color: #fff; margin-top: 0; }
+  .reglas ol { padding-left: 6mm; }
+  .reglas li { margin-bottom: 2mm; }
+  .reglas b { color: var(--aqua); }
+  .cierre { text-align: center; margin-top: 4mm; color: var(--muted); font-size: 9pt; }
+  .cierre img { width: 45mm; display: block; margin: 0 auto 2mm; }
+  .paso { break-inside: avoid; margin-bottom: 3mm; }
+  .fig img { width: 100%; display: block; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 1px 4px rgba(10,30,63,.08); }
+  .leyenda { list-style: none; padding: 0; margin: 3mm 0 2mm; }
+  .leyenda li { position: relative; padding-left: 8.5mm; margin-bottom: 1.8mm; }
+  .leyenda li::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%;
+    background: #E5484D; color: #fff; font-weight: 800; font-size: 8.5pt; display: flex; align-items: center; justify-content: center; }
+  h2.nueva { break-before: page; }
+  svg text { font-family: 'Nunito', 'Segoe UI', sans-serif; }
+</style>
+<style>
+  .telefonos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .telefonos figure { margin: 0; text-align: center; }
+  .telefonos img { width: 100%; border: 1px solid var(--rule); border-radius: 10px; }
+  .telefonos figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; font-weight: 700; }
+  .ruta { display: inline-block; background: var(--navy-light); color: var(--navy); font-weight: 800; border-radius: 6px; padding: 0 6px; font-size: 9.5pt; }
+  .fig { margin: 3mm 0 4mm; break-inside: avoid; }
+  .fig.media img { width: 78%; margin: 0 auto; }
+  .fig .pie { font-size: 8.5pt; color: var(--muted); text-align: center; margin-top: 1.5mm; }
+</style>
+</head>
+<body>
+
+
+<!-- ═══════════ PORTADA ═══════════ -->
+<section class="portada">
+  <div class="franja"></div>
+  <div class="arriba">
+    <img src="../../frontend/public/logo-reporte.png" alt="Comercializadora VIDA">
+    <div class="eyebrow">Guía para el equipo de VIDA</div>
+    <h1>Cómo publicar en la app<br>VIDA Compras</h1>
+    <p class="sub">Anuncios, categorías, proveedores y revistas, PLUS y Estrella, promociones y mapas: qué se hace en el panel y dónde lo ve el cliente.</p>
+  </div>
+  <div class="abajo">
+    <span><b>Comercializadora VIDA</b> · Plataforma de Desarrollo Empresarial</span>
+    <span>Diciembre 2026</span>
+  </div>
+</section>
+
+<!-- ═══════════ CONTENIDO ═══════════ -->
+<div class="intro">
+  <b>Todo lo que sale en la app se maneja desde el panel</b> (app.comercializadoravida.com). No hay que tocar la app:
+  lo que guardas en el panel aparece en los teléfonos de los clientes en menos de un minuto (al abrir la app o al
+  deslizar hacia abajo para refrescar). Estas funciones son <b>solo de VIDA</b>: SUPER_ADMIN, administradores de red y el ADMIN de la Matriz.
+</div>
+
+<h2><span class="num">1</span> Cómo quedó la app</h2>
+<p>La barra de abajo ahora es <b>Inicio · Categorías · PLUS · Estrella · Carrito</b>. Lo personal (Mis pedidos, Tiendas, Club VIDA, «¿Cómo pedir?», privacidad) está en el <b>muñequito de arriba a la derecha</b>.</p>
+<p>El inicio muestra, en este orden: las <b>promociones</b> (carrusel), la <b>franja de accesos</b> (Proveedores clave, PLUS, Estrella, Consumo local, Lo nuestro, Catálogo de proveedores, Aliados, Ofertas…), <b>Lo más popular</b>, <b>Recomendados</b> y después la tienda. La primera vez, el cliente acepta el <b>aviso de privacidad</b> y ve el tutorial <b>«¿Cómo pedir?»</b>.</p>
+<div class="telefonos">
+  <figure><img src="capturas/app-04-inicio.jpg" alt="Inicio de la app"><figcaption>Inicio</figcaption></figure>
+  <figure><img src="capturas/app-05-categorias.jpg" alt="Categorías de la app"><figcaption>Categorías</figcaption></figure>
+  <figure><img src="capturas/app-06-consumo-local.jpg" alt="Consumo local en la app"><figcaption>Consumo local (ejemplo)</figcaption></figure>
+</div>
+
+<table>
+  <tr><th>En la app</th><th>De dónde sale</th><th>Dónde se maneja en el panel</th></tr>
+  <tr><td>Carrusel de promociones</td><td>Banners «Carrusel» y, si no hay, las promociones vigentes</td><td><span class="ruta">Precios → Banners de la app</span> y <span class="ruta">Precios → Promociones</span></td></tr>
+  <tr><td>Anuncio al abrir y flash</td><td>Banners «Al abrir la app» y «Flash»</td><td><span class="ruta">Precios → Banners de la app</span></td></tr>
+  <tr><td>Aliados</td><td>Banners «Sección Aliados»</td><td><span class="ruta">Precios → Banners de la app</span></td></tr>
+  <tr><td>Categorías (foto y color)</td><td>Categorías con productos a la venta</td><td><span class="ruta">Inventarios → Categorías</span></td></tr>
+  <tr><td>Proveedores clave, Consumo local, Lo nuestro, revistas</td><td>Proveedores marcados «Publicar en la app»</td><td><span class="ruta">Proveedores → 📱 En la app</span></td></tr>
+  <tr><td>PLUS y Estrella</td><td>Los PLUS y estrella de cada tienda</td><td><span class="ruta">Reportes → Arranque del mes</span></td></tr>
+  <tr><td>Lo más popular</td><td>Lo más vendido de los últimos 30 días (solo)</td><td>Nada que hacer: se calcula solo</td></tr>
+  <tr><td>Recomendados</td><td>Estrella y PLUS de la tienda del cliente, luego los que tienen foto</td><td>Nada que hacer: pon fotos a los productos</td></tr>
+  <tr><td>Contacto e Instagram</td><td>Datos de contacto de VIDA</td><td><span class="ruta">Repartidores y Logística → Configuración → Contacto y redes</span></td></tr>
+</table>
+
+<h2 class="nueva"><span class="num">2</span> Anuncios: carrusel, al abrir la app, flash y aliados</h2>
+<p>Ruta: <span class="ruta">Precios → Banners de la app → Nuevo banner</span>. Lo nuevo es <b>«Dónde sale»</b>:</p>
+<table>
+  <tr><th>Dónde sale</th><th>Cómo lo ve el cliente</th><th>Medida de la imagen</th></tr>
+  <tr><td>Carrusel del inicio</td><td>Arriba del inicio, pasa solo cada 5 segundos</td><td>1200 × 580 px (horizontal)</td></tr>
+  <tr><td>Al abrir la app</td><td>A pantalla completa, después del logo, <b>una vez al día</b>. Ese día no sale además la «Promo del día»</td><td>1080 × 1600 px (vertical)</td></tr>
+  <tr><td>Flash mientras navega</td><td>A pantalla completa después de un minuto en el inicio, <b>una vez por visita</b>; se cierra con la X</td><td>1080 × 1600 px (vertical)</td></tr>
+  <tr><td>Sección «Aliados»</td><td>En Aliados (franja del inicio y Mi perfil): gremios, farmacias y patrocinantes</td><td>1200 × 580 px</td></tr>
+</table>
+<div class="fig media"><img src="capturas/app-02-banner-panel.jpg" alt="Nuevo banner con «Dónde sale»"><div class="pie">El editor muestra cómo se verá en la app (vertical para «Al abrir» y «Flash»).</div></div>
+<ol class="pasos">
+  <li>Escribe el <b>título</b> y, si quieres, un texto corto. Con imagen, la imagen es el anuncio: pon el texto dentro de ella.</li>
+  <li>Elige <b>Dónde sale</b> y <b>Al tocar el banner</b>: abrir un producto, una categoría, Ofertas, Club VIDA, Tiendas, un enlace (Instagram, web) o nada (solo informativo, como «Agua VIDA ya disponible»).</li>
+  <li>Pon las fechas <b>Desde / Hasta</b> (sin fecha final, sale hasta que lo pauses) y sube la imagen.</li>
+  <li><b>Guardar.</b> Para quitarlo: «Pausado» en Estado, o el bote de basura.</li>
+</ol>
+<div class="telefonos">
+  <figure><img src="capturas/app-07-apertura.jpg" alt="Anuncio al abrir la app"><figcaption>Anuncio al abrir (sin imagen)</figcaption></figure>
+  <figure></figure><figure></figure>
+</div>
+
+<h2 class="nueva"><span class="num">3</span> Categorías con foto y color</h2>
+<p>Ruta: <span class="ruta">Inventarios → Categorías → ✏️</span>. En la parte «Cómo se ve en la app VIDA Compras» sube una <b>foto</b> (de preferencia PNG sin fondo, con varios productos de la categoría) y elige el <b>color</b> de la esquina. La vista previa muestra la tarjeta.</p>
+<div class="fig media"><img src="capturas/app-01-categoria-panel.jpg" alt="Editar categoría con foto y color"></div>
+<ul>
+  <li>En la app solo salen las categorías <b>con productos a la venta</b> en alguna tienda.</li>
+  <li>Sin foto, la app usa la foto de un producto de la categoría. El <b>Orden</b> decide cuál va primero.</li>
+</ul>
+
+<h2 class="nueva"><span class="num">4</span> Proveedores en la app y su revista</h2>
+<p>Ruta: <span class="ruta">Proveedores → botón 📱 (En la app)</span> en la fila del proveedor. En la app <b>nunca</b> salen el RIF, el contacto ni sus precios.</p>
+<div class="fig media"><img src="capturas/app-03-proveedor-panel.jpg" alt="El proveedor en la app"></div>
+<ol class="pasos">
+  <li><b>Sube el logo</b> (cuadrado, fondo blanco o transparente).</li>
+  <li>Marca <b>Publicar en la app</b>. Sin esta marca el proveedor no sale en ningún lado de la app.</li>
+  <li><b>Proveedor clave</b>: sale primero y en «Proveedores clave».</li>
+  <li><b>Alcance</b>: <b>Local</b> (elige su estado: sale en «Consumo local», agrupado por estado) o <b>Nacional</b> (sale en «Lo nuestro» con la bandera de Venezuela).</li>
+  <li>Escribe una <b>descripción corta</b> (ej.: «Lácteos de Monagas desde 1985») y <b>Guardar</b>.</li>
+  <li><b>Revista o flyer:</b> «+ Nueva», título, tipo y fechas → «Crear y subir páginas». La <b>revista</b> lleva varias páginas (se suben juntas, en el orden en que se eligen; máximo 40); el <b>flyer</b> lleva una sola imagen. Se ve mientras está vigente.</li>
+</ol>
+<p>En la app, al tocar el proveedor se ven sus <b>productos que hay en las tiendas VIDA</b> (de la tienda del cliente o la más cercana) y su revista, que se pasa con el dedo o con las flechas.</p>
+<div class="telefonos">
+  <figure><img src="capturas/app-08-revista.jpg" alt="Revista del proveedor"><figcaption>Revista (ejemplo)</figcaption></figure>
+  <figure></figure><figure></figure>
+</div>
+
+<h2 class="nueva"><span class="num">5</span> PLUS, Estrella y promociones</h2>
+<ul>
+  <li><b>PLUS y Estrella</b> tienen su propia pestaña abajo en la app. Se asignan en <span class="ruta">Reportes → Arranque del mes</span> (ver el <i>Manual PLUS y Estrella</i>). Cada tienda muestra los suyos; la tienda más cercana al cliente va primero.</li>
+  <li><b>Promociones</b>: <span class="ruta">Precios → Promociones</span>. Una promoción vigente pone el precio especial y la etiqueta (−20 %, 2x1…) en la app, en «Ofertas» y, si no hay banners de carrusel, como tarjeta en el carrusel.</li>
+  <li><b>Precios:</b> los del catálogo de VIDA los define VIDA para toda la red; cada tienda solo cambia el precio de sus productos propios.</li>
+</ul>
+
+<h2><span class="num">6</span> Lo que se calcula solo</h2>
+<ul>
+  <li><b>Lo más popular:</b> los 10 productos más vendidos (pedidos entregados) de los últimos 30 días. Mientras no haya ventas, salen las ofertas y los PLUS.</li>
+  <li><b>Recomendados:</b> los estrella y PLUS de la tienda del cliente; después, los productos con foto. <b>Consejo:</b> que todos los productos tengan buena foto.</li>
+  <li><b>Buscador:</b> encuentra productos (con la tienda más cercana que lo tiene), tiendas, categorías y proveedores. También entiende «plus», «estrella» y «oferta».</li>
+</ul>
+
+<h2 class="nueva"><span class="num">7</span> Mapas sin Google y QR de las apps</h2>
+<p>Los mapas del panel ya no usan Google: son <b>gratis, sin llave y sin límite</b> (MapLibre con mapas de OpenStreetMap).</p>
+<ul>
+  <li><span class="ruta">Tiendas → Editar</span>: busca la dirección o toca el mapa para poner el pin; el repartidor llega a ese punto.</li>
+  <li><span class="ruta">Repartidores y Logística → Mapa en vivo</span>: repartidores, tiendas y entregas, actualizado en vivo.</li>
+</ul>
+<div class="dos">
+  <div class="fig"><img src="capturas/app-10-mapa-tienda.jpg" alt="Mapa de la tienda"><div class="pie">Ubicación de la tienda</div></div>
+  <div class="fig"><img src="capturas/app-09-mapa-logistica.jpg" alt="Mapa en vivo"><div class="pie">Mapa en vivo (ejemplo)</div></div>
+</div>
+<p><b>QR para descargar las apps:</b> uno por app, sirve para Android y iPhone (abre la tienda que corresponde). Para imprimir: <b>QR-VIDA-compras.pdf</b> y <b>QR-VIDA-repartidor.pdf</b>, en la página web (<i>comercializadoravida.com/app/</i> y <i>/repartidor/</i>).</p>
+
+<div class="reglas">
+  <h2>Antes de publicar, revisa</h2>
+  <ol>
+    <li>Imágenes en la <b>medida</b> indicada y de menos de <b>5 MB</b> (JPG, PNG o WebP).</li>
+    <li>Los anuncios «Al abrir la app» van <b>sin precio</b> (los precios cambian; el anuncio no).</li>
+    <li>Un proveedor solo sale si está <b>activo</b> y con <b>Publicar en la app</b>; una revista solo si tiene <b>al menos una página</b> y está vigente.</li>
+    <li>Después de guardar, abre la app y <b>desliza hacia abajo</b> en el inicio para ver el cambio.</li>
+  </ol>
+</div>
+
+<div class="cierre">
+  <img src="../../frontend/public/logo-reporte.png" alt="">
+  Comercializadora VIDA · Por Venezuela, sus productos y su gente
+</div>
+</body>
+</html>

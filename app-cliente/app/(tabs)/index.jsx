@@ -1,11 +1,15 @@
-// Inicio de la app cliente (estilo apps de delivery): "Entregar en" con la
-// tienda, buscador, accesos rápidos (Ofertas, PLUS, Club VIDA, Tiendas),
-// carrusel de banners y promociones, categorías con icono, hidratación del
-// día, repetir el último pedido, ofertas de hoy, Productos Club VIDA (los PLUS
-// de la red), "Afíliate a Club VIDA", tiendas cercanas y productos de la tienda
-// con su control de cantidad (+ → − n +). Al abrir, la promo del día.
+// Inicio de la app cliente. Rediseño del 1 dic 2026 (Lila y el equipo):
+//   · Arriba: «Entregar en», campanita y el muñequito de Mi perfil; buscador de
+//     toda la app (productos, tiendas, categorías, proveedores).
+//   · Primero las promociones (carrusel), luego la franja de accesos:
+//     Proveedores clave, PLUS, Estrella, Consumo local, Lo nuestro, Catálogo
+//     de proveedores, Aliados, Ofertas, Club VIDA…
+//   · «Lo más popular» (lo más vendido del mes, tarjetas grandes) y
+//     «Recomendados» (estrella y PLUS de tu tienda); la hidratación pasa abajo.
+//   · Las categorías se fueron a su pestaña. Al abrir, el anuncio de apertura
+//     (o la promo del día) y, navegando un rato, un anuncio flash.
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, FlatList, TouchableOpacity, StyleSheet, Image, Alert, ActivityIndicator, ScrollView, RefreshControl, Linking } from 'react-native';
+import { View, FlatList, TouchableOpacity, StyleSheet, Image, Alert, ActivityIndicator, ScrollView, RefreshControl, Linking, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../../components/Texto';
 import { useRouter } from 'expo-router';
@@ -27,15 +31,21 @@ import CarruselBanners from '../../components/CarruselBanners';
 import PromoDelDia from '../../components/PromoDelDia';
 import { cargarInicio } from '../../services/inicioApp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import AnuncioPantalla, { aperturaPendiente, tomarFlash } from '../../components/AnuncioPantalla';
+import { cargarPopulares, unaPorProducto } from '../../services/catalogoApp';
 
 // Accesos rápidos bajo el buscador
 const ACCESOS = [
-  { id: 'ofertas', texto: 'Ofertas', icono: 'pricetags', ruta: '/ofertas', fondo: '#FFF4D6' },
-  { id: 'plus', texto: 'Productos PLUS', icono: 'star', ruta: '/productos-club', fondo: '#FFF1C2' },
-  { id: 'club', texto: 'Club VIDA', icono: 'ribbon', ruta: '/mi-club', fondo: colores.verdeClaro },
-  { id: 'favoritos', texto: 'Favoritos', icono: 'heart', ruta: '/favoritos', fondo: '#FDE7EC' },
-  { id: 'tiendas', texto: 'Tiendas', icono: 'storefront', ruta: '/(tabs)/tiendas', fondo: colores.celesteClaro },
-  { id: 'contacto', texto: 'Contáctanos', icono: 'chatbubbles', ruta: '/contacto', fondo: colores.superficie },
+  { id: 'clave', texto: 'Proveedores clave', icono: 'ribbon', ruta: '/proveedores?filtro=clave', fondo: '#FFF1C2' },
+  { id: 'plus', texto: 'PLUS', icono: 'star', ruta: '/(tabs)/plus', fondo: '#FFF4D6' },
+  { id: 'estrella', texto: 'Estrella', icono: 'sparkles', ruta: '/(tabs)/estrella', fondo: colores.celesteClaro },
+  { id: 'local', texto: 'Consumo local', icono: 'location', ruta: '/proveedores?filtro=local', fondo: colores.verdeClaro },
+  { id: 'nuestro', texto: 'Lo nuestro', icono: 'flag', ruta: '/proveedores?filtro=nacional', fondo: '#FDE7EC' },
+  { id: 'revistas', texto: 'Catálogo de proveedores', icono: 'book', ruta: '/proveedores', fondo: '#EDE7FB' },
+  { id: 'aliados', texto: 'Aliados', icono: 'people', ruta: '/aliados', fondo: '#E6F0FF' },
+  { id: 'ofertas', texto: 'Ofertas', icono: 'pricetags', ruta: '/ofertas', fondo: '#FFE9DC' },
+  { id: 'club', texto: 'Club VIDA', icono: 'heart', ruta: '/mi-club', fondo: colores.verdeClaro },
+  { id: 'tiendas', texto: 'Tiendas', icono: 'storefront', ruta: '/(tabs)/tiendas', fondo: colores.superficie },
 ];
 // Un color por categoría (fondo suave + icono), como en las apps de farmacia
 const COLORES_CAT = [
@@ -106,7 +116,13 @@ export default function HomeScreen() {
   const [productoAbierto, setProductoAbierto] = useState(null);
   const [hidra, setHidra] = useState(null);
   const [vasoOcupado, setVasoOcupado] = useState(false);
-  const [inicio, setInicio] = useState({ banners: [], promoDelDia: null });
+  const [inicio, setInicio] = useState({ banners: [], promoDelDia: null, flash: [] });
+  const [populares, setPopulares] = useState([]);
+  // Anuncio a pantalla completa: el de apertura (una vez al día) o un flash
+  const [anuncio, setAnuncio] = useState(null);
+  const [huboApertura, setHuboApertura] = useState(false);
+  const [desde] = useState(Date.now());
+  const { width } = useWindowDimensions();
   const [sinDireccion, setSinDireccion] = useState(false);
   const [globoCerrado, setGloboCerrado] = useState(true);
   useEffect(() => {
@@ -119,7 +135,12 @@ export default function HomeScreen() {
 
   const cargar = useCallback(async () => {
     // Banners y promo del día: si fallan, el inicio sigue sin ellos
-    cargarInicio({ forzar: true }).then((d) => setInicio({ banners: d.banners || [], promoDelDia: d.promoDelDia || null }));
+    cargarInicio({ forzar: true }).then(async (d) => {
+      const apertura = await aperturaPendiente(d.apertura);
+      if (apertura) { setHuboApertura(true); setAnuncio(apertura); }
+      setInicio({ banners: d.banners || [], promoDelDia: d.promoDelDia || null, flash: d.flash || [] });
+    });
+    cargarPopulares(true).then(setPopulares);
     try {
       setError('');
       const [prodRes, sucRes, pos] = await Promise.all([
@@ -184,6 +205,29 @@ export default function HomeScreen() {
   const promos = useMemo(() => deTienda.filter((p) => p.PromoNombre || p.PromoBadge).slice(0, 10), [deTienda]);
   // Productos Club VIDA: los PLUS de la red, desde tu tienda o la más cercana que los tenga
   const club = useMemo(() => plusDestacados(productos, sucursales, idTienda), [productos, sucursales, idTienda]);
+  // Lo más popular: lo más vendido de los últimos 30 días (de tu tienda o la más
+  // cercana que lo tenga); sin ventas todavía, las ofertas y los PLUS
+  const masPopular = useMemo(() => {
+    const unicos = unaPorProducto(productos, sucursales, idTienda);
+    const porId = new Map(unicos.map((p) => [String(p.idProducto), p]));
+    const top = populares.map((x) => porId.get(String(x.idProducto))).filter(Boolean);
+    const relleno = unicos.filter((p) => (p.PromoBadge || p.EsProductoPlus) && !top.includes(p));
+    return [...top, ...relleno].slice(0, 10);
+  }, [productos, sucursales, idTienda, populares]);
+  // Recomendados: los estrella y PLUS de tu tienda primero, luego los que tienen foto
+  const recomendados = useMemo(() => {
+    const ya = new Set(masPopular.map((p) => String(p.idProducto)));
+    const puntaje = (p) => (p.EsEstrella ? 3 : 0) + (p.EsProductoPlus ? 2 : 0) + (p.ImagenProducto ? 1 : 0);
+    return deTienda.filter((p) => !ya.has(String(p.idProducto))).sort((a, b) => puntaje(b) - puntaje(a)).slice(0, 6);
+  }, [deTienda, masPopular]);
+  // Flash: después de un minuto navegando el inicio, una vez por sesión
+  const alDesplazar = () => {
+    if (anuncio || Date.now() - desde < 60000) return;
+    const f = tomarFlash(inicio.flash);
+    if (f) setAnuncio(f);
+  };
+  const anchoPopular = Math.min(width * 0.62, 260);
+  const anchoRecomendado = (Math.min(width, 640) - 40 - 12) / 2;
 
   const repetir = () => {
     if (!ultimo) return;
@@ -215,8 +259,7 @@ export default function HomeScreen() {
       return p ? setProductoAbierto(p) : router.push('/ofertas');
     }
     if (b.Accion === 'CATEGORIA') {
-      const c = categorias.find((x) => String(x.id) === String(b.Destino));
-      return c ? setCategoria(c.id) : router.push('/ofertas');
+      return router.push({ pathname: '/(tabs)/categorias', params: { id: String(b.Destino || '') } });
     }
     if (b.Accion === 'CLUB') return router.push('/mi-club');
     if (b.Accion === 'TIENDAS') return router.push('/(tabs)/tiendas');
@@ -226,7 +269,10 @@ export default function HomeScreen() {
 
   const Cabecera = (
     <View style={{ gap: 22, paddingBottom: 8 }}>
-      {/* Accesos rápidos */}
+      {/* Promociones primero (carrusel) */}
+      {!categoria && <CarruselBanners banners={inicio.banners} onAbrir={abrirBanner} />}
+
+      {/* Franja de accesos */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.accesos}>
         {ACCESOS.map((a) => (
           <TouchableOpacity key={a.id} style={[styles.acceso, { backgroundColor: a.fondo }]} onPress={() => router.push(a.ruta)} accessibilityRole="button">
@@ -236,47 +282,60 @@ export default function HomeScreen() {
         ))}
       </ScrollView>
 
-      {/* Banners y promociones */}
-      {!categoria && <CarruselBanners banners={inicio.banners} onAbrir={abrirBanner} />}
-
-      {/* Categorías con icono */}
-      {categorias.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats}>
-          {[{ id: null, nombre: 'Todo' }, ...categorias].map((c, i) => {
-            const activa = categoria === c.id;
-            const [fondo, tinta] = c.id == null ? [colores.superficie, colores.marino] : COLORES_CAT[(i - 1) % COLORES_CAT.length];
-            return (
-              <TouchableOpacity key={String(c.id)} style={styles.cat} onPress={() => setCategoria(c.id)} accessibilityState={{ selected: activa }}>
-                <View style={[styles.catIcono, { backgroundColor: fondo }, activa && styles.catIconoOn]}>
-                  <Icono nombre={c.id == null ? 'grid' : iconoCategoria(c.nombre)} tam={26} color={activa ? colores.blanco : tinta} />
-                </View>
-                <Text style={[styles.catTexto, activa && styles.catTextoOn]} numberOfLines={1}>{c.nombre}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+      {/* Lo más popular (tarjetas grandes) */}
+      {masPopular.length > 0 && !categoria && (
+        <View style={{ gap: 12 }}>
+          <TituloSeccion titulo="Lo más popular" sub="Lo que más se llevan este mes" accion="Buscar" onAccion={() => router.push('/buscar')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tiendas}>
+            {masPopular.map((p, i) => {
+              const img = absImg(p.ImagenProducto);
+              const actual = parseFloat(p.PrecioPromo ?? p.PrecioUSD ?? 0);
+              return (
+                <TouchableOpacity key={`${p.idProducto}-${p.idPuntoVenta}`} style={{ width: anchoPopular, gap: 2 }} activeOpacity={0.9} onPress={() => setProductoAbierto(p)}>
+                  <View style={[styles.popularFoto, { height: anchoPopular }]}>
+                    {img ? <Image source={{ uri: img }} style={styles.filaImg} /> : <Icono nombre="cube-outline" tam={40} color={colores.textoTenue} />}
+                    <View style={styles.popularPuesto}><Text style={styles.popularPuestoTexto}>#{i + 1}</Text></View>
+                    {p.PromoBadge ? <View style={[styles.ofertaBadge, styles.badgeDerecha]}><Text style={styles.ofertaBadgeTexto}>{p.PromoBadge}</Text></View> : null}
+                    <View style={styles.ofertaControl}>
+                      <ControlCantidad cantidad={cantidadDe(p)} onMas={() => mas(p)} onMenos={() => menos(p)} flotante nombre={p.Nombre} />
+                    </View>
+                  </View>
+                  <Text style={[styles.ofertaPrecio, { fontSize: 17 }]}>{precioMonedas(actual, tasa).principal}</Text>
+                  <Text style={[styles.ofertaNombre, { fontSize: 14 }]} numberOfLines={2}>{p.Nombre}</Text>
+                  {p.EnOtraTienda ? <Text style={styles.clubTienda} numberOfLines={1}>en {p.NombreSucursal}</Text> : null}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       )}
 
-      {/* Hidratación del día (compacta) */}
-      {token && hidra ? (
-        <TouchableOpacity style={styles.hidra} activeOpacity={0.92} onPress={() => router.push('/mi-consumo')}>
-          <View style={styles.hidraDeco} />
-          <Anillo tam={64} grosor={8} avance={hidra.activa ? vasos / meta : 0} color={colores.celeste} pista={colores.marinoSuave}>
-            <View style={styles.hidraCentro}><Text style={styles.hidraNum}>{hidra.activa ? vasos : 0}/{meta}</Text></View>
-          </Anillo>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.hidraTitulo}>
-              {!hidra.activa ? 'Mide tu agua del día' : faltan === 0 ? '¡Meta de agua cumplida!' : `Te faltan ${faltan} vaso${faltan === 1 ? '' : 's'}`}
-            </Text>
-            <Text style={styles.hidraSub}>{hidra.activa ? `Racha de ${Number(hidra.racha) || 0} día${Number(hidra.racha) === 1 ? '' : 's'}` : (CLUB_PROXIMAMENTE ? 'Cuida tu racha de agua' : 'Gana puntos VIDA por racha')}</Text>
+      {/* Recomendados (de dos en dos) */}
+      {recomendados.length > 0 && !categoria && (
+        <View style={{ gap: 12 }}>
+          <TituloSeccion titulo="Recomendados para ti" sub={tienda?.NomComercial ? `En ${tienda.NomComercial}` : null} />
+          <View style={styles.rejilla}>
+            {recomendados.map((p) => {
+              const img = absImg(p.ImagenProducto);
+              const actual = parseFloat(p.PrecioPromo ?? p.PrecioUSD ?? 0);
+              return (
+                <TouchableOpacity key={`${p.idProducto}-${p.idPuntoVenta}`} style={{ width: anchoRecomendado, gap: 2 }} activeOpacity={0.9} onPress={() => setProductoAbierto(p)}>
+                  <View style={[styles.ofertaFoto, { height: anchoRecomendado }]}>
+                    {img ? <Image source={{ uri: img }} style={styles.filaImg} /> : <Icono nombre="cube-outline" tam={30} color={colores.textoTenue} />}
+                    {p.EsEstrella ? <View style={[styles.ofertaBadge, { backgroundColor: colores.celeste }]}><Text style={styles.ofertaBadgeTexto}>★ Estrella</Text></View>
+                      : p.EsProductoPlus ? <View style={[styles.ofertaBadge, { backgroundColor: '#F2B705' }]}><Text style={[styles.ofertaBadgeTexto, { color: colores.blanco }]}>PLUS</Text></View> : null}
+                    <View style={styles.ofertaControl}>
+                      <ControlCantidad cantidad={cantidadDe(p)} onMas={() => mas(p)} onMenos={() => menos(p)} flotante nombre={p.Nombre} />
+                    </View>
+                  </View>
+                  <Text style={styles.ofertaPrecio}>{precioMonedas(actual, tasa).principal}</Text>
+                  <Text style={styles.ofertaNombre} numberOfLines={2}>{p.Nombre}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-          {hidra.activa ? (
-            <TouchableOpacity style={styles.hidraBtn} onPress={tomarVaso} disabled={vasoOcupado} accessibilityLabel="Sumar un vaso de agua">
-              <Icono nombre="add" tam={18} /><Text style={styles.hidraBtnTexto}>Vaso</Text>
-            </TouchableOpacity>
-          ) : <Icono nombre="chevron-forward" color={colores.blanco} />}
-        </TouchableOpacity>
-      ) : null}
+        </View>
+      )}
 
       {/* Repetir el último pedido */}
       {ultimo ? (() => {
@@ -391,6 +450,27 @@ export default function HomeScreen() {
         </TouchableOpacity>
       )}
 
+      {/* Hidratación del día (abajo: primero los productos) */}
+      {token && hidra ? (
+        <TouchableOpacity style={styles.hidra} activeOpacity={0.92} onPress={() => router.push('/mi-consumo')}>
+          <View style={styles.hidraDeco} />
+          <Anillo tam={64} grosor={8} avance={hidra.activa ? vasos / meta : 0} color={colores.celeste} pista={colores.marinoSuave}>
+            <View style={styles.hidraCentro}><Text style={styles.hidraNum}>{hidra.activa ? vasos : 0}/{meta}</Text></View>
+          </Anillo>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.hidraTitulo}>
+              {!hidra.activa ? 'Mide tu agua del día' : faltan === 0 ? '¡Meta de agua cumplida!' : `Te faltan ${faltan} vaso${faltan === 1 ? '' : 's'}`}
+            </Text>
+            <Text style={styles.hidraSub}>{hidra.activa ? `Racha de ${Number(hidra.racha) || 0} día${Number(hidra.racha) === 1 ? '' : 's'}` : (CLUB_PROXIMAMENTE ? 'Cuida tu racha de agua' : 'Gana puntos VIDA por racha')}</Text>
+          </View>
+          {hidra.activa ? (
+            <TouchableOpacity style={styles.hidraBtn} onPress={tomarVaso} disabled={vasoOcupado} accessibilityLabel="Sumar un vaso de agua">
+              <Icono nombre="add" tam={18} /><Text style={styles.hidraBtnTexto}>Vaso</Text>
+            </TouchableOpacity>
+          ) : <Icono nombre="chevron-forward" color={colores.blanco} />}
+        </TouchableOpacity>
+      ) : null}
+
       <TituloSeccion titulo={categoria ? categorias.find((c) => c.id === categoria)?.nombre : 'Todo en tu tienda'}
         sub={tienda?.NomComercial} accion={idTienda ? 'Ver tienda' : null} onAccion={abrirTienda} />
     </View>
@@ -412,6 +492,10 @@ export default function HomeScreen() {
           <Icono nombre="notifications-outline" tam={22} />
           {hayAvisos ? <View style={styles.campanaPunto} /> : null}
         </TouchableOpacity>
+        <TouchableOpacity style={styles.campana} onPress={() => router.push('/(tabs)/perfil')}
+          accessibilityLabel="Mi perfil: mis pedidos, tiendas, Club VIDA y más">
+          <Icono nombre="person-circle-outline" tam={26} />
+        </TouchableOpacity>
       </View>
       {globoDireccion ? (
         <View style={styles.globo}>
@@ -427,7 +511,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
       <View style={styles.buscarCaja}>
-        <Buscador placeholder={tienda ? `Buscar en ${tienda.NomComercial}` : 'Buscar productos'} onPress={abrirTienda} />
+        <Buscador placeholder="Buscar productos, tiendas, marcas…" onPress={() => router.push('/buscar')} />
       </View>
 
       {loading ? (
@@ -449,13 +533,17 @@ export default function HomeScreen() {
           ListHeaderComponent={Cabecera}
           contentContainerStyle={styles.lista}
           showsVerticalScrollIndicator={false}
+          onScroll={alDesplazar}
+          scrollEventThrottle={400}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colores.marino} />}
           ListEmptyComponent={<Text style={styles.vacio}>Esta tienda aún no tiene productos.</Text>}
         />
       )}
 
       {productoAbierto && <DetalleProducto producto={productoAbierto} onClose={() => setProductoAbierto(null)} sugeridos={productos} onAbrir={setProductoAbierto} />}
-      {!loading && <PromoDelDia promo={inicio.promoDelDia} onAbrir={abrirBanner} />}
+      {/* Si hoy salió el anuncio de apertura, la promo del día espera a otro día */}
+      {!loading && !huboApertura && <PromoDelDia promo={inicio.promoDelDia} onAbrir={abrirBanner} />}
+      <AnuncioPantalla anuncio={anuncio} onCerrar={() => setAnuncio(null)} onAbrir={abrirBanner} />
     </SafeAreaView>
   );
 }
@@ -467,6 +555,11 @@ const styles = StyleSheet.create({
   saludo: { fontSize: 13, color: colores.textoSuave, fontWeight: '600' },
   entregarFila: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   entregarTexto: { fontFamily: fuentes.tituloFuerte, fontSize: 18, color: colores.marino, flexShrink: 1 },
+  popularFoto: { borderRadius: 22, backgroundColor: colores.superficie, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  popularPuesto: { position: 'absolute', top: 10, left: 10, backgroundColor: colores.marino, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
+  popularPuestoTexto: { color: colores.blanco, fontWeight: '900', fontSize: 13 },
+  badgeDerecha: { left: undefined, right: 10, top: 10 },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 20 },
   campana: { width: 44, height: 44, borderRadius: 22, backgroundColor: colores.superficie, alignItems: 'center', justifyContent: 'center' },
   buscarCaja: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 },
 

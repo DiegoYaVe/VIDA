@@ -20,7 +20,9 @@ import api from '../services/api.js';
 import { useAuthStore } from '../store/authStore.js';
 
 const fmt = (n) => `$${(Number(n) || 0).toFixed(2)}`;
-const fmtFecha = (d) => d ? new Date(d).toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+// Todas las fechas de Cuentas son DATE (sin hora): se muestran tal cual, sin
+// pasarlas a la hora de Venezuela (antes salían un día antes).
+const fmtFecha = (d) => d ? new Date(d).toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
 
 const STATUS_COLOR = {
   ABIERTA:   'bg-gray-100 text-gray-700',
@@ -34,6 +36,18 @@ const METODOS = ['EFECTIVO', 'TRANSFERENCIA', 'PAGO_MOVIL', 'TARJETA', 'OTRO'];
 const inputCls = 'w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-vida-aqua/40';
 
 // ── Tarjetas de resumen ─────────────────────────────────────────────────────
+// Tarea 52 (1 dic 2026): ya no hay días de crédito. La mercancía (proveedores,
+// traspasos y reabasto) es de contado, así que no se muestra vencimiento. Solo
+// la inscripción, la mensualidad y la multa de la tienda vencen: de esa fecha
+// depende el corte automático (tareas 15 y 16).
+const CON_VENCIMIENTO = new Set(['INSCRIPCION', 'MENSUALIDAD', 'MULTA_RECONEXION']);
+const ORIGEN_TEXTO = {
+  RECEPCION_OC: 'Recepción', TRASPASO_MATRIZ: 'Traspaso', PEDIDO_PROVEEDOR: 'Reabasto',
+  INSCRIPCION: 'Inscripción', MENSUALIDAD: 'Mensualidad', MULTA_RECONEXION: 'Multa de reconexión',
+};
+const origenDe = (c) => `${ORIGEN_TEXTO[c.OrigenTipo] || c.OrigenTipo || 'Cuenta'}${c.idOrigen && !CON_VENCIMIENTO.has(c.OrigenTipo) ? ` #${c.idOrigen}` : ''}`;
+const venceDe = (c) => CON_VENCIMIENTO.has(c.OrigenTipo);
+
 function Tarjeta({ icon: Icon, titulo, monto, sub, tono }) {
   const tonos = {
     rojo:  'text-red-600 bg-red-50',
@@ -365,11 +379,14 @@ function PanelDetalle({ idDocumento, puedeAbonar, onCerrar, onCambio }) {
           </div>
           <div className="col-span-3 flex items-center gap-2 text-sm text-gray-500">
             <Calendar size={15}/>
-            Emitida {fmtFecha(c.FechaEmision)} · vence {fmtFecha(c.FechaVencimiento)}
-            {c.Vencida
-              ? <span className="text-red-600 font-bold">· vencida hace {Math.abs(c.DiasParaVencer)} días</span>
-              : (c.Status !== 'LIQUIDADA' && c.DiasParaVencer != null
-                  ? <span className="text-gray-400">· faltan {c.DiasParaVencer} días</span> : null)}
+            Emitida {fmtFecha(c.FechaEmision)}
+            {venceDe(c) ? <>
+              {' '}· vence {fmtFecha(c.FechaVencimiento)}
+              {c.Vencida
+                ? <span className="text-red-600 font-bold">· vencida hace {Math.abs(c.DiasParaVencer)} días</span>
+                : (c.Status !== 'LIQUIDADA' && c.DiasParaVencer != null
+                    ? <span className="text-gray-400">· faltan {c.DiasParaVencer} días</span> : null)}
+            </> : <span className="text-gray-400">· de contado</span>}
           </div>
         </div>
 
@@ -474,7 +491,6 @@ export default function Cuentas() {
     try {
       const params = {};
       if (verTodo) params.tipo = tab;
-      if (soloVencidas) params.vencidas = '1';
       const r = await api.get('/cuentas', { params });
       setCuentas(r.data.cuentas || []);
       setResumen(r.data.resumen || null);
@@ -485,17 +501,23 @@ export default function Cuentas() {
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { cargar(); /* eslint-disable-next-line */ }, [tab, soloVencidas]);
+  useEffect(() => { cargar(); /* eslint-disable-next-line */ }, [tab]);
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return cuentas.filter(c => {
       if (ocultarLiquidadas && (c.Status === 'LIQUIDADA' || c.Status === 'CANCELADA')) return false;
+      if (soloVencidas && !(venceDe(c) && c.Vencida)) return false;
       if (!q) return true;
       const nombre = (c.Tipo === 'CXP' ? c.NombreProveedor : c.NombreSucursal) || '';
       return nombre.toLowerCase().includes(q) || String(c.idDocumento).includes(q) || (c.Folio || '').toLowerCase().includes(q);
     });
-  }, [cuentas, busqueda, ocultarLiquidadas]);
+  }, [cuentas, busqueda, ocultarLiquidadas, soloVencidas]);
+
+  // Solo vencen la inscripción, la mensualidad y la multa
+  const vencidasCuota = useMemo(() => cuentas.filter(c => venceDe(c) && c.Vencida && c.Tipo === tab
+    && c.Status !== 'LIQUIDADA' && c.Status !== 'CANCELADA'), [cuentas, tab]);
+  const montoVencidoCuota = vencidasCuota.reduce((t, c) => t + Number(c.Saldo || 0), 0);
 
   const r = resumen?.[tab] || { saldo: 0, vencido: 0, abiertas: 0, vencidas: 0 };
 
@@ -539,15 +561,18 @@ export default function Cuentas() {
         </div>
       )}
 
-      <div className="grid sm:grid-cols-3 gap-4 mb-6">
+      <div className="grid sm:grid-cols-2 gap-4 mb-6">
         <Tarjeta icon={tab === 'CXP' ? TrendingDown : TrendingUp}
                  titulo={tab === 'CXP' ? 'Por pagar' : 'Por cobrar'}
                  monto={r.saldo} sub={`${r.abiertas} cuenta${r.abiertas === 1 ? '' : 's'} abierta${r.abiertas === 1 ? '' : 's'}`}
                  tono={tab === 'CXP' ? 'rojo' : 'verde'}/>
-        <Tarjeta icon={AlertTriangle} titulo="Vencido" monto={r.vencido}
-                 sub={`${r.vencidas} cuenta${r.vencidas === 1 ? '' : 's'} pasada${r.vencidas === 1 ? '' : 's'} de fecha`} tono="ambar"/>
-        <Tarjeta icon={Wallet} titulo="Al corriente" monto={Math.max(0, r.saldo - r.vencido)}
-                 sub="todavía dentro del plazo" tono="verde"/>
+        {tab === 'CXC' ? (
+          <Tarjeta icon={AlertTriangle} titulo="Mensualidades vencidas" monto={montoVencidoCuota}
+                   sub={`${vencidasCuota.length} cuota${vencidasCuota.length === 1 ? '' : 's'} o multa${vencidasCuota.length === 1 ? '' : 's'} de tiendas pasada${vencidasCuota.length === 1 ? '' : 's'} de fecha`} tono="ambar"/>
+        ) : (
+          <Tarjeta icon={Wallet} titulo="De contado" monto={r.saldo}
+                   sub="Sin días de crédito: se paga al recibir la mercancía" tono="verde"/>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
@@ -558,7 +583,7 @@ export default function Cuentas() {
         </div>
         <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
           <input type="checkbox" checked={soloVencidas} onChange={(e) => setSoloVencidas(e.target.checked)}
-                 className="w-4 h-4 accent-amber-500"/> Solo vencidas
+                 className="w-4 h-4 accent-amber-500"/> Solo mensualidades vencidas
         </label>
         <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
           <input type="checkbox" checked={ocultarLiquidadas} onChange={(e) => setOcultarLiquidadas(e.target.checked)}
@@ -574,12 +599,12 @@ export default function Cuentas() {
         <div className="text-center py-16 text-gray-400">
           <CheckCircle2 size={52} className="mx-auto mb-3 opacity-20"/>
           <p className="font-bold text-gray-500">
-            {soloVencidas ? 'No hay cuentas vencidas' : 'No hay cuentas pendientes'}
+            {soloVencidas ? 'No hay mensualidades vencidas' : 'No hay cuentas pendientes'}
           </p>
           <p className="text-sm mt-1">
             {tab === 'CXP'
-              ? 'Las cuentas por pagar nacen al recibir mercancía de una orden de compra.'
-              : 'Las cuentas por cobrar nacen cuando una sucursal recibe un traspaso de la Matriz.'}
+              ? 'Las cuentas por pagar nacen al recibir mercancía de un proveedor. Se pagan de contado.'
+              : 'Las cuentas por cobrar nacen por reabasto, traspasos, inscripción y mensualidad de las tiendas.'}
           </p>
         </div>
       ) : (
@@ -592,7 +617,7 @@ export default function Cuentas() {
                   <th className="px-5 py-3">Origen</th>
                   <th className="px-5 py-3 text-right">Total</th>
                   <th className="px-5 py-3 text-right">Saldo</th>
-                  <th className="px-5 py-3">Vence</th>
+                  <th className="px-5 py-3">Fecha</th>
                   <th className="px-5 py-3">Estado</th>
                 </tr>
               </thead>
@@ -607,15 +632,17 @@ export default function Cuentas() {
                       <p className="text-xs text-gray-400">#{c.idDocumento}{c.Folio ? ` · ${c.Folio}` : ''}</p>
                     </td>
                     <td className="px-5 py-3 text-gray-500 text-xs">
-                      {c.OrigenTipo === 'RECEPCION_OC' ? `Recepción #${c.idOrigen}` : `Traspaso #${c.idOrigen}`}
+                      {origenDe(c)}
                     </td>
                     <td className="px-5 py-3 text-right tabular-nums text-gray-600">{fmt(c.TotalUSD)}</td>
                     <td className="px-5 py-3 text-right tabular-nums font-bold text-gray-900">{fmt(c.Saldo)}</td>
                     <td className="px-5 py-3">
-                      <span className={c.Vencida ? 'text-red-600 font-bold' : 'text-gray-500'}>
-                        {fmtFecha(c.FechaVencimiento)}
-                      </span>
-                      {c.Vencida && <span className="block text-xs text-red-500">hace {Math.abs(c.DiasParaVencer)} días</span>}
+                      {venceDe(c) ? <>
+                        <span className={c.Vencida ? 'text-red-600 font-bold' : 'text-gray-500'}>
+                          vence {fmtFecha(c.FechaVencimiento)}
+                        </span>
+                        {c.Vencida && <span className="block text-xs text-red-500">hace {Math.abs(c.DiasParaVencer)} días</span>}
+                      </> : <span className="text-gray-500">{fmtFecha(c.FechaEmision)}<span className="block text-xs text-gray-400">de contado</span></span>}
                     </td>
                     <td className="px-5 py-3">
                       <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${STATUS_COLOR[c.Status]}`}>

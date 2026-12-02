@@ -1,5 +1,7 @@
-// Cuenta (estilo apps de delivery): nombre y foto, accesos rápidos (puntos,
-// pedidos, racha de agua) y menú con iconos agrupado por tema.
+// Mi perfil (se abre con el muñequito de arriba a la derecha del inicio):
+// nombre y foto, accesos rápidos y menú por tema. Desde el rediseño del 1 dic
+// 2026 aquí viven Mis pedidos (historial), las tiendas, las promociones, el
+// Club VIDA y «¿Cómo pedir?», que salieron de la barra de abajo.
 import { useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +17,12 @@ import { compartirApp } from '../../services/inicioApp';
 
 const API_BASE = API_URL.replace('/api', '');
 const GRUPOS = [
+  { titulo: 'Tus pedidos', items: [
+    { nombre: 'Mis pedidos', icono: 'receipt-outline', ruta: '/mis-pedidos' },
+    { nombre: 'Tiendas VIDA', icono: 'storefront-outline', ruta: '/(tabs)/tiendas' },
+    { nombre: 'Ofertas y promociones', icono: 'pricetags-outline', ruta: '/ofertas' },
+    { nombre: '¿Cómo pedir?', icono: 'help-buoy-outline', ruta: '/como-pedir' },
+  ] },
   { titulo: 'Tus compras', items: [
     { nombre: 'Mis favoritos', icono: 'heart-outline', ruta: '/favoritos' },
     { nombre: 'Mis direcciones', icono: 'location-outline', ruta: '/mis-direcciones' },
@@ -22,6 +30,7 @@ const GRUPOS = [
     { nombre: 'Recargas y servicios', icono: 'phone-portrait-outline', ruta: '/servicios' },
   ] },
   { titulo: 'Club VIDA', items: [
+    { nombre: 'Club VIDA', icono: 'ribbon-outline', ruta: '/mi-club' },
     { nombre: 'Mi hidratación', icono: 'water-outline', ruta: '/mi-consumo' },
     { nombre: 'Puntos y premios', icono: 'gift-outline', ruta: '/mis-puntos', pronto: CLUB_PROXIMAMENTE },
     { nombre: 'Academia VIDA', icono: 'school-outline', ruta: '/academia', pronto: CLUB_PROXIMAMENTE },
@@ -31,6 +40,7 @@ const GRUPOS = [
     { nombre: 'Contraseña y seguridad', icono: 'lock-closed-outline', ruta: '/perfil-password' },
     { nombre: 'Contáctanos', icono: 'chatbubbles-outline', ruta: '/contacto' },
     { nombre: 'Compartir la app', icono: 'share-social-outline', accion: 'compartir' },
+    { nombre: 'Aliados VIDA', icono: 'people-outline', ruta: '/aliados' },
     { nombre: 'Ayuda', icono: 'help-circle-outline', ruta: '/info-ayuda' },
     { nombre: 'Privacidad', icono: 'shield-checkmark-outline', ruta: '/info-privacidad' },
     { nombre: 'Quiénes somos', icono: 'information-circle-outline', ruta: '/info-quienes-somos' },
@@ -57,6 +67,8 @@ export default function PerfilScreen() {
         <StatusBar style="dark" />
         <Invitado icono="person-outline" titulo="Tu cuenta VIDA" texto="Entra para ver tus pedidos, tus puntos y tu hidratación del día." />
         <View style={styles.enlacesInvitado}>
+          <TouchableOpacity onPress={() => router.push('/como-pedir')}><Text style={styles.enlace}>¿Cómo pedir?</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/tiendas')}><Text style={styles.enlace}>Tiendas</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => router.push('/favoritos')}><Text style={styles.enlace}>Favoritos</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => router.push('/contacto')}><Text style={styles.enlace}>Contáctanos</Text></TouchableOpacity>
           <TouchableOpacity onPress={compartirApp}><Text style={styles.enlace}>Compartir app</Text></TouchableOpacity>
@@ -71,7 +83,7 @@ export default function PerfilScreen() {
   const iniciales = `${String(cliente?.Nombre || '').trim()[0] || ''}${String(cliente?.Apellidos || '').trim()[0] || ''}`.toUpperCase() || 'V';
   const accesos = [
     CLUB_PROXIMAMENTE ? null : { icono: 'gift', valor: resumen.puntos != null ? Number(resumen.puntos).toLocaleString('es-VE') : '—', etiqueta: 'Puntos', ruta: '/(tabs)/puntos', fondo: colores.verdeClaro },
-    { icono: 'receipt', valor: resumen.pedidos != null ? String(resumen.pedidos) : '—', etiqueta: 'Pedidos', ruta: '/(tabs)/pedidos', fondo: colores.superficie },
+    { icono: 'receipt', valor: resumen.pedidos != null ? String(resumen.pedidos) : '—', etiqueta: 'Pedidos', ruta: '/mis-pedidos', fondo: colores.superficie },
     { icono: 'water', valor: resumen.racha != null ? `${resumen.racha} d` : '—', etiqueta: 'Racha de agua', ruta: '/mi-consumo', fondo: colores.celesteClaro },
   ].filter(Boolean);
 

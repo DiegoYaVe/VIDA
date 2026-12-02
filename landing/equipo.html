@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nuestro Equipo — Comercializadora VIDA</title>
+<meta name="description" content="Conoce al equipo comercial de VIDA: la gente que lleva la plataforma al campo, conecta tiendas y promociona la app en toda Venezuela." />
+<meta property="og:title" content="Nuestro Equipo — Comercializadora VIDA" />
+<meta property="og:description" content="El equipo comercial que impulsa la red VIDA en el país." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="assets/symbol.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --navy-900:#06122e;
+  --navy-800:#0a1d44;
+  --navy-700:#102a5c;
+  --navy-600:#173a78;
+  --blue:#1f7ec4;
+  --blue-bright:#2e9bd6;
+  --sky:#7ec8ec;
+  --green:#36a93a;
+  --green-bright:#5cbb3f;
+  --lime:#8cc63f;
+  --ink:#0e1726;
+  --muted:#5b6b82;
+  --muted-light:#8896a8;
+  --bg:#ffffff;
+  --bg-soft:#f3f7fc;
+  --bg-soft2:#eaf2fa;
+  --border:rgba(16,42,92,.10);
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 18px 50px rgba(10,29,68,.10);
+  --shadow-lg:0 30px 80px rgba(10,29,68,.18);
+  --grad:linear-gradient(120deg,var(--blue) 0%,var(--green) 100%);
+  --grad-soft:linear-gradient(120deg,#2e9bd6,#5cbb3f);
+  --maxw:1180px;
+}
+
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,h4,.display{font-family:'Montserrat',sans-serif}
+
+/* ---------- utilities ---------- */
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 26px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--blue);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.eyebrow.center{justify-content:center}
+.eyebrow.center::before{display:none}
+.gtext{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+.section{padding:80px 0}
+.section-head{max-width:720px;margin:0 auto 54px;text-align:center}
+.section-head h2{font-size:clamp(28px,4vw,42px);font-weight:800;line-height:1.12;letter-spacing:-.5px}
+.section-head p{margin-top:16px;color:var(--muted);font-size:17px}
+
+/* ---------- NAV ---------- */
+nav{position:sticky;top:0;z-index:120;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);transition:box-shadow .3s}
+nav.scrolled{box-shadow:0 6px 30px rgba(10,29,68,.07)}
+.nav-in{max-width:var(--maxw);margin:0 auto;height:72px;padding:0 26px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none}
+.brand img{height:48px;width:auto;display:block}
+.nav-links{display:flex;gap:30px;align-items:center}
+.nav-links a{font-size:14.5px;color:var(--muted);text-decoration:none;font-weight:500;transition:color .2s}
+.nav-links a:hover,.nav-links a.active{color:var(--blue)}
+.nav-links a.active{font-weight:600}
+.nav-app{display:flex;align-items:center;gap:7px}
+.nav-cta{background:var(--grad);color:#fff!important;padding:11px 22px;border-radius:10px;font-weight:600;font-size:14px!important;box-shadow:0 8px 20px rgba(31,126,196,.28);transition:transform .15s,box-shadow .15s}
+.nav-cta:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(31,126,196,.4)}
+.nav-toggle{display:none;background:none;border:none;cursor:pointer;padding:6px;margin:-6px -6px -6px 0;color:var(--navy-800);line-height:0}
+.nav-toggle svg{width:28px;height:28px;display:block}
+.nav-toggle .ic-x{display:none}
+nav.open .nav-toggle .ic-bars{display:none}
+nav.open .nav-toggle .ic-x{display:block}
+
+/* ---------- HERO EQUIPO ---------- */
+.ehero{position:relative;background:radial-gradient(1200px 600px at 80% -10%,var(--navy-600) 0%,transparent 55%),radial-gradient(900px 700px at 0% 110%,#0d2455 0%,transparent 50%),linear-gradient(160deg,var(--navy-900),var(--navy-800) 60%,var(--navy-700));overflow:hidden}
+.ehero-in{max-width:var(--maxw);margin:0 auto;padding:68px 26px 92px;text-align:center;position:relative;z-index:2}
+.ehero-badge{display:inline-flex;align-items:center;gap:9px;background:rgba(126,200,236,.12);border:1px solid rgba(126,200,236,.28);border-radius:30px;padding:7px 16px;font-size:12.5px;color:var(--sky);letter-spacing:.4px;font-weight:500}
+.ehero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green-bright);box-shadow:0 0 0 4px rgba(92,187,63,.25)}
+.ehero h1{margin-top:22px;font-size:clamp(34px,5.4vw,60px);font-weight:900;line-height:1.02;color:#fff;letter-spacing:-1px}
+.ehero p{margin:22px auto 0;font-size:18px;color:rgba(255,255,255,.76);max-width:640px;line-height:1.7}
+.ehero-stats{display:flex;justify-content:center;gap:46px;margin-top:40px;flex-wrap:wrap}
+.ehs .n{font-family:'Montserrat';font-weight:900;font-size:clamp(26px,4vw,38px);background:linear-gradient(120deg,#8AD0EE,#5cbb3f);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.ehs .l{font-size:13px;color:rgba(255,255,255,.6);margin-top:8px;letter-spacing:.3px}
+.ehero-wave{position:absolute;bottom:-1px;left:0;width:100%;line-height:0;z-index:3}
+.ehero-wave svg{width:100%;height:70px;display:block}
+
+/* ---------- DIRECTOR (lider) ---------- */
+.lider{max-width:760px;margin:0 auto}
+.lider-card{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:center;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:26px;position:relative;overflow:hidden}
+.lider-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--grad)}
+.lider-photo{border-radius:16px;overflow:hidden;aspect-ratio:1/1.05;box-shadow:var(--shadow)}
+.lider-photo img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.lider-role{display:inline-flex;align-items:center;gap:8px;background:var(--grad);color:#fff;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 14px;border-radius:30px;margin-bottom:12px}
+.lider-info h3{font-size:clamp(24px,3.4vw,32px);font-weight:900;letter-spacing:-.4px;line-height:1.1}
+.lider-info p{margin-top:12px;color:var(--muted);font-size:15.5px;line-height:1.6;max-width:420px}
+.org-link{display:flex;flex-direction:column;align-items:center;margin:0 auto}
+.org-link .line{width:2px;height:48px;background:linear-gradient(var(--sky),transparent)}
+
+/* ---------- EQUIPO GRID ---------- */
+.team-wrap{background:var(--bg-soft)}
+.team-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.team-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:transform .25s,box-shadow .25s}
+.team-card:hover{transform:translateY(-7px);box-shadow:var(--shadow-lg)}
+.team-photo{position:relative;aspect-ratio:1/1.12;overflow:hidden;background:var(--bg-soft2)}
+.team-photo img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block;transition:transform .5s}
+.team-card:hover .team-photo img{transform:scale(1.05)}
+.team-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(6,18,46,.28))}
+.team-body{padding:18px 18px 22px}
+.team-body h4{font-size:16px;font-weight:800;letter-spacing:-.2px;line-height:1.25;color:var(--ink)}
+.team-tag{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;font-weight:600;color:var(--blue)}
+.team-tag::before{content:'';width:18px;height:2px;background:var(--grad);border-radius:2px}
+
+/* ---------- CTA FINAL ---------- */
+.join{background:linear-gradient(135deg,var(--navy-900),var(--navy-700));color:#fff;text-align:center}
+.join h2{font-size:clamp(26px,3.6vw,38px);font-weight:900;color:#fff}
+.join p{margin:16px auto 28px;font-size:16.5px;color:rgba(255,255,255,.78);max-width:560px;line-height:1.7}
+.btn{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:600;border-radius:11px;transition:transform .15s,box-shadow .2s,background .2s;cursor:pointer;border:none}
+.btn-primary{background:var(--grad);color:#fff;padding:15px 30px;font-size:15.5px;box-shadow:0 14px 34px rgba(54,169,58,.34)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 20px 44px rgba(54,169,58,.46)}
+
+/* ---------- FOOTER ---------- */
+footer{background:var(--navy-900);color:#fff;padding:60px 0 34px}
+.foot-grid{display:grid;grid-template-columns:1.6fr 1fr 1.3fr 1fr;gap:40px;padding-bottom:40px;border-bottom:1px solid rgba(255,255,255,.1)}
+.foot-brand .fb-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.foot-brand img{height:54px;width:auto}
+.foot-brand .fb-name{font-family:'Montserrat';font-weight:800;font-size:24px;letter-spacing:4px}
+.foot-brand p{font-size:14px;color:rgba(255,255,255,.55);max-width:340px;line-height:1.6}
+.foot-col h5{font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--sky);margin-bottom:16px}
+.foot-col a{display:block;font-size:14px;color:rgba(255,255,255,.6);text-decoration:none;margin-bottom:10px;transition:color .2s}
+.foot-col a:hover{color:#fff}
+.foot-contact a{display:flex;align-items:flex-start;gap:10px}
+.foot-contact svg{width:17px;height:17px;color:var(--sky);flex-shrink:0;margin-top:2px}
+.social-row{display:flex;gap:11px}
+.social-row a{width:42px;height:42px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.78);transition:transform .2s,background .2s,color .2s,border-color .2s}
+.social-row a:hover{background:var(--grad);color:#fff;border-color:transparent;transform:translateY(-3px)}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:26px;flex-wrap:wrap;gap:12px}
+.foot-bottom p{font-size:12.5px;color:rgba(255,255,255,.35)}
+.foot-tags{display:flex;gap:18px}
+.foot-tags span{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:600}
+
+/* ---------- responsive ---------- */
+@media(max-width:980px){.nav-links{gap:20px}.team-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:880px){
+  .nav-toggle{display:inline-flex}
+  .nav-links{
+    position:absolute;top:72px;left:0;right:0;
+    flex-direction:column;align-items:stretch;gap:0;
+    background:#fff;border-bottom:1px solid var(--border);
+    box-shadow:0 22px 44px rgba(10,29,68,.14);
+    padding:8px 20px 20px;display:none;
+  }
+  nav.open .nav-links{display:flex}
+  .nav-links a{padding:14px 4px;border-bottom:1px solid var(--border);font-size:16px;color:var(--navy-800)}
+  .nav-links a:hover,.nav-links a.active{color:var(--blue)}
+  .nav-app{justify-content:center;margin-top:14px;border:1.5px solid rgba(31,126,196,.35)}
+  .nav-app .na-txt{display:inline}
+  .nav-cta{text-align:center;margin-top:12px;padding:14px 22px;border-bottom:none}
+}
+@media(max-width:760px){
+  .team-grid{grid-template-columns:repeat(2,1fr);gap:18px}
+  .lider-card{grid-template-columns:1fr;text-align:center}
+  .lider-card::before{display:none}
+  .lider-photo{max-width:200px;margin:0 auto}
+  .lider-info p{margin-left:auto;margin-right:auto}
+  .lider-role{margin:0 auto 12px}
+  .foot-grid{grid-template-columns:1fr;gap:30px}
+}
+@media(max-width:600px){.brand img{height:40px}}
+@media(max-width:460px){
+  .team-grid{grid-template-columns:1fr 1fr;gap:14px}
+  .team-body{padding:14px 14px 18px}
+  .team-body h4{font-size:14.5px}
+}
+.social-row .pronto{width:42px;height:42px;border-radius:11px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);cursor:default}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-in">
+    <a href="index.html" class="brand">
+      <img src="assets/logo-nav.png" alt="Comercializadora VIDA" />
+    </a>
+    <div class="nav-links">
+      <a href="index.html#inicio">Inicio</a>
+      <a href="index.html#cultura">Cultura empresarial</a>
+      <a href="index.html#proveedores">Proveedores</a>
+      <a href="index.html#tiendas">Tiendas</a>
+      <a href="equipo.html" class="active">Equipo</a>
+      <!-- reemplaza el href "#" con el enlace real de App Store / Google Play -->
+      <a href="index.html#descarga" class="nav-app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg><span class="na-txt">Descarga la App</span></a>
+      <a href="index.html#contacto" class="nav-cta">Contacto</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+      <svg class="ic-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <svg class="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="ehero">
+  <div class="ehero-in reveal in">
+    <span class="ehero-badge"><span class="dot"></span>La gente detrás de la red VIDA</span>
+    <h1>Nuestro <span class="gtext">Equipo</span><br />Comercial</h1>
+    <p>Son quienes llevan la plataforma al campo: conectan tiendas, acompañan al comerciante y promocionan la app VIDA en cada rincón de Venezuela.</p>
+    <div class="ehero-stats">
+      <div class="ehs"><div class="n">12</div><div class="l">Integrantes del equipo</div></div>
+      <div class="ehs"><div class="n">24</div><div class="l">Estados por cubrir</div></div>
+      <div class="ehs"><div class="n">100%</div><div class="l">En campo, cerca de ti</div></div>
+    </div>
+  </div>
+  <div class="ehero-wave">
+    <svg viewBox="0 0 1440 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,40 C360,80 720,0 1080,30 C1260,45 1380,55 1440,50 L1440,70 L0,70 Z" fill="#ffffff"/></svg>
+  </div>
+</header>
+
+<!-- DIRECTOR / LIDER -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow center">Dirección</div>
+      <h2>Al frente del equipo</h2>
+      <p>La dirección comercial que define la estrategia y guía a los asesores en campo.</p>
+    </div>
+    <div class="lider reveal">
+      <div class="lider-card">
+        <div class="lider-photo"><img src="assets/equipo/equipo-12.jpg" alt="Jesús León" loading="lazy" /></div>
+        <div class="lider-info">
+          <span class="lider-role">Director de Ventas</span>
+          <h3>Jesús León</h3>
+          <p>Lidera la fuerza comercial de VIDA, coordina al equipo de asesores y traza el plan para conectar más tiendas a la red en todo el país.</p>
+        </div>
+      </div>
+      <div class="org-link"><span class="line"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- EQUIPO -->
+<section class="section team-wrap">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow center">En campo</div>
+      <h2>Asesores Comerciales</h2>
+      <p>El equipo que visita, capacita y suma comerciantes a la plataforma VIDA día a día.</p>
+    </div>
+    <div class="team-grid">
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-01.jpg" alt="Bárbara Stefania Ramos Barreto" loading="lazy" /></div>
+        <div class="team-body"><h4>Bárbara Stefania Ramos Barreto</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-02.jpg" alt="Veronika Montes" loading="lazy" /></div>
+        <div class="team-body"><h4>Veronika Montes</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-03.jpg" alt="Jaimar Nuñez" loading="lazy" /></div>
+        <div class="team-body"><h4>Jaimar Nuñez</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-04.jpg" alt="Jesús Gutiérrez" loading="lazy" /></div>
+        <div class="team-body"><h4>Jesús Gutiérrez</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-05.jpg" alt="Sebastián Velásquez" loading="lazy" /></div>
+        <div class="team-body"><h4>Sebastián Velásquez</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-06.jpg" alt="Miguel Jiménez" loading="lazy" /></div>
+        <div class="team-body"><h4>Miguel Jiménez</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-07.png" alt="Brinny Victoria Gascón Jaramillo" loading="lazy" /></div>
+        <div class="team-body"><h4>Brinny Victoria Gascón Jaramillo</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-08.png" alt="Luis Alfredo Bastardo" loading="lazy" /></div>
+        <div class="team-body"><h4>Luis Alfredo Bastardo</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-09.png" alt="Luis Cesín" loading="lazy" /></div>
+        <div class="team-body"><h4>Luis Cesín</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-10.jpg" alt="Steffani Guillén" loading="lazy" /></div>
+        <div class="team-body"><h4>Steffani Guillén</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+      <article class="team-card reveal">
+        <div class="team-photo"><img src="assets/equipo/equipo-11.png" alt="Reines Aguilera" loading="lazy" /></div>
+        <div class="team-body"><h4>Reines Aguilera</h4><span class="team-tag">Asesor Comercial</span></div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section join">
+  <div class="wrap">
+    <h2>¿Quieres sumar tu tienda a la red?</h2>
+    <p>Nuestro equipo comercial está listo para visitarte, capacitarte y conectarte con la plataforma VIDA.</p>
+    <a href="index.html#contacto" class="btn btn-primary">Contáctanos</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <div class="fb-top"><img src="assets/symbol.png" alt="VIDA" /><span class="fb-name">VIDA</span></div>
+        <p>Plataforma de desarrollo empresarial. Por Venezuela, sus productos y su gente. Convertimos personas comunes en empresarios del comercio minorista.</p>
+      </div>
+      <div class="foot-col">
+        <h5>Proyecto</h5>
+        <a href="index.html#modelo">Modelo de negocio</a>
+        <a href="index.html#cultura">Cultura empresarial</a>
+        <a href="index.html#proveedores">Proveedores</a>
+        <a href="index.html#tiendas">Tiendas</a>
+        <a href="equipo.html">Equipo</a>
+      </div>
+      <div class="foot-col foot-contact">
+        <h5>Contacto</h5>
+        <a href="mailto:contacto@comercializadoravida.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>contacto@comercializadoravida.com</a>
+        <a href="https://wa.me/584129091042" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>WhatsApp · +58 412-9091042</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>Maturín, Monagas · Venezuela</a>
+      </div>
+      <div class="foot-col">
+        <h5>Síguenos</h5>
+        <p style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:14px;line-height:1.5">Conéctate con la red VIDA en redes sociales.</p>
+        <div class="social-row">
+          <!-- Facebook y TikTok: "Próximamente" hasta tener las cuentas; cambia el <span> por <a href="..."> -->
+          <a href="https://www.instagram.com/comercializadoravida" aria-label="Instagram" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+          <span class="pronto" role="img" aria-label="Facebook (próximamente)" title="Facebook · Próximamente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></span>
+          <a href="https://wa.me/584129091042" aria-label="WhatsApp" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg></a>
+          <span class="pronto" role="img" aria-label="TikTok (próximamente)" title="TikTok · Próximamente"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3v3.2a5 5 0 003 1.1V10a8 8 0 01-3-.6V15a6 6 0 11-6-6v3a3 3 0 103 3V3z"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <p>© 2026 Comercializadora VIDA. Todos los derechos reservados.</p>
+      <div class="foot-tags"><span>Organización</span><span>Estrategia</span><span>Acción</span></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// nav shadow
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>nav.classList.toggle('scrolled',scrollY>10));
+
+// menú hamburguesa (móvil)
+const navToggle=document.getElementById('navToggle');
+if(navToggle){
+  const closeMenu=()=>{nav.classList.remove('open');navToggle.setAttribute('aria-expanded','false');};
+  navToggle.addEventListener('click',()=>{
+    const open=nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded',open?'true':'false');
+  });
+  nav.querySelectorAll('.nav-links a').forEach(a=>a.addEventListener('click',closeMenu));
+  document.addEventListener('click',e=>{if(nav.classList.contains('open')&&!nav.contains(e.target))closeMenu();});
+  addEventListener('resize',()=>{if(innerWidth>880)closeMenu();});
+}
+// reveal on scroll
+const ro=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target);}})},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+</script>
+</body>
+</html>

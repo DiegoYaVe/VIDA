@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api.js';
 import { useToast } from '../components/Toast.jsx';
+import { useAuthStore } from '../store/authStore.js';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (f) => { try { return new Date(f).toLocaleDateString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
@@ -18,7 +19,7 @@ const TABS = [
   { id: 'puntos',   label: 'Vencimiento de puntos', icon: Hourglass },
   { id: 'cat-premios',    label: 'Catálogo premios',   icon: Gift },
   { id: 'eventos',        label: 'Eventos del Club',   icon: CalendarDays },
-  { id: 'cat-cursos',     label: 'Cursos (Academia)',  icon: GraduationCap },
+  { id: 'cat-cursos',     label: 'Cursos (Academia)',  icon: GraduationCap, soloVida: true },
   { id: 'cat-operadoras', label: 'Operadoras',         icon: Phone },
 ];
 
@@ -391,6 +392,11 @@ function TabPuntos() {
 
 export default function Operaciones() {
   const [tab, setTab] = useState('recargas');
+  // Los cursos de la Academia los crea solo VIDA (corporativo y la Matriz): tarea 30
+  const { usuario } = useAuthStore();
+  const [operaMatriz, setOperaMatriz] = useState(false);
+  useEffect(() => { api.get('/matriz').then(r => setOperaMatriz(!!r.data?.operaMatriz)).catch(() => {}); }, []);
+  const esVida = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN_ESTADO'].includes(usuario?.TipoUsuario) || operaMatriz;
   return (
     <div className="flex-1 overflow-y-auto bg-gray-50">
       <div className="bg-white border-b border-gray-100 px-6 py-4 sticky top-0 z-10">
@@ -399,7 +405,7 @@ export default function Operaciones() {
       </div>
       <div className="bg-white border-b border-gray-100 px-6">
         <div className="flex gap-1">
-          {TABS.map(t => {
+          {TABS.filter(t => !t.soloVida || esVida).map(t => {
             const Icon = t.icon;
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
@@ -417,7 +423,7 @@ export default function Operaciones() {
         {tab === 'puntos'   && <TabPuntos />}
         {tab === 'cat-premios'    && <CrudCatalogo {...CAT_PREMIOS} />}
         {tab === 'eventos'        && <TabEventos />}
-        {tab === 'cat-cursos'     && <CrudCatalogo {...CAT_CURSOS} />}
+        {tab === 'cat-cursos'     && esVida && <CrudCatalogo {...CAT_CURSOS} />}
         {tab === 'cat-operadoras' && <CrudCatalogo {...CAT_OPERADORAS} />}
       </div>
     </div>

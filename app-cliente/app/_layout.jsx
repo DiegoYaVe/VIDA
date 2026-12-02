@@ -4,6 +4,7 @@ import { NunitoSans_400Regular, NunitoSans_600SemiBold, NunitoSans_700Bold, Nuni
 import { Stack, useRouter, useSegments } from 'expo-router';
 import useAuthStore from '../store/authStore';
 import AvisoFlotante from '../components/AvisoFlotante';
+import Bienvenida from '../components/Bienvenida';
 
 function AuthGuard({ children }) {
   const token = useAuthStore((s) => s.token);
@@ -51,6 +52,8 @@ export default function RootLayout() {
         <Stack.Screen name="info-privacidad" />
       </Stack>
       <AvisoFlotante />
+      {/* Primera vez: aviso de privacidad y «¿Cómo pedir?» (tareas 38 y 45) */}
+      <Bienvenida />
     </AuthGuard>
   );
 }

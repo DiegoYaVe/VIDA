@@ -94,3 +94,37 @@ test('caja con unidades, PLUS sí y IVA exento', () => {
   assert.equal(r.filas[0].datos.EsProductoPlus, true);
   assert.equal(r.filas[0].datos.AlicuotaIVA, 'EXENTO');
 });
+
+// ── Tarea 28: plantillas propias de las tiendas ──
+import { filasDesdeMatriz } from '../src/domain/layoutInventario.mjs';
+
+test('reconoce una plantilla propia: título arriba, encabezados en la fila 3 y otros nombres', () => {
+  const hoja = [
+    ['PLANTILLA DE INVENTARIO — COMERCIALIZADORA VIDA'],
+    [],
+    ['Foto del Producto', 'Categoría', 'Producto', 'SKU', 'Código de Barras', 'Unidad de Medida', 'Stock Mínimo (Alerta)', 'Alerta Stock',
+     'Peso por Unidad (kg)', 'Precio Venta USD', 'Costo Proveedor USD', 'Precio Piso USD', 'Precio Techo USD', 'Existencia Inicial Tienda'],
+    ['', 'Víveres', 'Arroz Mary', '', '', '1kg', 10, '', 20, 36, 25, '', '', ''],
+    ['', '', '', '', '', '', '', 'AGOTADO', '', '', '', '', '', ''],   // solo la fórmula: se salta
+  ];
+  const r = filasDesdeMatriz(hoja);
+  assert.equal(r.encabezadoFila, 3);
+  assert.deepEqual(r.filas, [{ fila: 4, Categoria: 'Víveres', Nombre: 'Arroz Mary', Unidad: '1kg', StockMinimo: 10, PesoKg: 20, PrecioUSD: 36, CostoUSD: 25 }]);
+  assert.deepEqual(r.ignoradas, ['Foto del Producto', 'Alerta Stock']);
+  const plan = planCarga(r.filas, { categorias: [{ idCategoria: 1, Nombre: 'Viveres' }] });
+  assert.equal(plan.filas[0].accion, 'CREAR');
+  assert.equal(plan.filas[0].datos.UnidadMedida, 'Pieza');
+  assert.match(plan.filas[0].avisos.join(' '), /se tomó como Pieza/);
+});
+
+test('sin una columna de nombre no hay encabezado reconocible', () => {
+  assert.equal(filasDesdeMatriz([['A', 'B'], [1, 2]]).encabezadoFila, null);
+});
+
+test('precio piso y techo', () => {
+  const base = { fila: 2, Nombre: 'X', Categoria: 'Viveres', Unidad: 'Pieza', PrecioUSD: 5 };
+  const cats = { categorias: [{ idCategoria: 1, Nombre: 'Viveres' }] };
+  assert.match(planCarga([{ ...base, PrecioPisoUSD: 6, PrecioTechoUSD: 4 }], cats).filas[0].errores.join(), /piso no puede ser mayor/);
+  assert.match(planCarga([{ ...base, PrecioPisoUSD: 6 }], cats).filas[0].avisos.join(), /fuera del rango/);
+  assert.deepEqual(planCarga([{ ...base, PrecioPisoUSD: 4, PrecioTechoUSD: 6 }], cats).filas[0].errores, []);
+});

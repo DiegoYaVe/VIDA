@@ -30,7 +30,7 @@ export async function inicioApp(request, reply) {
     if (await hayTabla(pool)) {
       const r = await pool.request()
         .input('b', sql.BigInt, idBranch).input('c', sql.BigInt, idCuenta)
-        .query(`SELECT idBanner, Titulo, Subtitulo, ImagenURL, ColorFondo, Accion, Destino, EsPromoDelDia
+        .query(`SELECT idBanner, Titulo, Subtitulo, ImagenURL, ColorFondo, Accion, Destino, EsPromoDelDia, Ubicacion
                 FROM VIDA_APP_BANNERS
                 WHERE idBranch=@b AND idCuenta=@c AND Status='ACTIVO'
                   AND (FechaInicio IS NULL OR FechaInicio <= CAST(DATEADD(HOUR,-4,GETUTCDATE()) AS DATE))
@@ -60,7 +60,7 @@ export async function listarBanners(request, reply) {
     if (!(await hayTabla(pool))) return reply.send({ disponible: false, aviso: SIN_TABLA, banners: [] });
     const r = await pool.request()
       .input('b', sql.BigInt, idBranch).input('c', sql.BigInt, idCuenta)
-      .query(`SELECT idBanner, Titulo, Subtitulo, ImagenURL, ColorFondo, Accion, Destino, Orden, EsPromoDelDia,
+      .query(`SELECT idBanner, Titulo, Subtitulo, ImagenURL, ColorFondo, Accion, Destino, Orden, EsPromoDelDia, Ubicacion,
                      CONVERT(VARCHAR(10), FechaInicio, 23) AS FechaInicio, CONVERT(VARCHAR(10), FechaFin, 23) AS FechaFin,
                      Status, FechaAlta
               FROM VIDA_APP_BANNERS WHERE idBranch=@b AND idCuenta=@c
@@ -83,7 +83,8 @@ function entradas(req, d) {
     .input('EsPromoDelDia', sql.Bit, d.EsPromoDelDia ? 1 : 0)
     .input('FechaInicio', sql.Date, d.FechaInicio)
     .input('FechaFin', sql.Date, d.FechaFin)
-    .input('Status', sql.VarChar(10), d.Status);
+    .input('Status', sql.VarChar(10), d.Status)
+    .input('Ubicacion', sql.VarChar(10), d.Ubicacion);
 }
 
 // ── POST /banners-app ──────────────────────────────────────────────────────
@@ -97,9 +98,9 @@ export async function crearBanner(request, reply) {
     const r = await entradas(pool.request(), v.datos)
       .input('b', sql.BigInt, idBranch).input('c', sql.BigInt, idCuenta).input('u', sql.VarChar(20), String(idUsuario))
       .query(`INSERT INTO VIDA_APP_BANNERS
-                (idBranch,idCuenta,Titulo,Subtitulo,ColorFondo,Accion,Destino,Orden,EsPromoDelDia,FechaInicio,FechaFin,Status,UsuAlta)
+                (idBranch,idCuenta,Titulo,Subtitulo,ColorFondo,Accion,Destino,Orden,EsPromoDelDia,FechaInicio,FechaFin,Status,Ubicacion,UsuAlta)
               OUTPUT INSERTED.idBanner
-              VALUES (@b,@c,@Titulo,@Subtitulo,@ColorFondo,@Accion,@Destino,@Orden,@EsPromoDelDia,@FechaInicio,@FechaFin,@Status,@u)`);
+              VALUES (@b,@c,@Titulo,@Subtitulo,@ColorFondo,@Accion,@Destino,@Orden,@EsPromoDelDia,@FechaInicio,@FechaFin,@Status,@Ubicacion,@u)`);
     const idBanner = r.recordset[0].idBanner;
     await registrarAuditoria(pool, { idBranch, idCuenta, entityType: 'BANNER_APP', entityId: idBanner, accion: 'CREA_BANNER_APP',
       actor: idUsuario, data: v.datos }, request.log);
@@ -125,7 +126,7 @@ export async function editarBanner(request, reply) {
       .input('u', sql.VarChar(20), String(idUsuario))
       .query(`UPDATE VIDA_APP_BANNERS SET Titulo=@Titulo, Subtitulo=@Subtitulo, ColorFondo=@ColorFondo, Accion=@Accion,
                 Destino=@Destino, Orden=@Orden, EsPromoDelDia=@EsPromoDelDia, FechaInicio=@FechaInicio, FechaFin=@FechaFin,
-                Status=@Status, FechaMod=GETUTCDATE(), UsuMod=@u
+                Status=@Status, Ubicacion=@Ubicacion, FechaMod=GETUTCDATE(), UsuMod=@u
               WHERE idBranch=@b AND idCuenta=@c AND idBanner=@id`);
     if (!r.rowsAffected[0]) return reply.code(404).send({ error: 'Banner no encontrado' });
     await registrarAuditoria(pool, { idBranch, idCuenta, entityType: 'BANNER_APP', entityId: idBanner, accion: 'EDITA_BANNER_APP',

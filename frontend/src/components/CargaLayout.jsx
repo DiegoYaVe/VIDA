@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { X, Download, Upload, FileSpreadsheet, CheckCircle2, AlertTriangle, Store } from 'lucide-react';
 import api from '../services/api.js';
-import { COLUMNAS_LAYOUT, UNIDADES, MAX_FILAS_LAYOUT, filasDesdeHoja } from '../../../backend/src/domain/layoutInventario.mjs';
+import { COLUMNAS_LAYOUT, UNIDADES, MAX_FILAS_LAYOUT, filasDesdeMatriz } from '../../../backend/src/domain/layoutInventario.mjs';
 
 const ACCION = {
   CREAR:           { label: 'Nuevo', color: 'bg-green-100 text-green-700' },
@@ -37,6 +37,7 @@ async function descargarLayout({ categorias, productos, nombreTienda }) {
       CostoUSD: p.CostoUSD == null ? '' : Number(p.CostoUSD), StockMinimo: Number(p.StockMinimo || 0),
       Existencia: Number(p.StockDisponible || 0), IVA: IVA_TEXTO[p.AlicuotaIVA] || 'General',
       Plus: p.EsProductoPlus ? 'Sí' : 'No', PesoKg: p.PesoKg ?? '', Descripcion: p.Descripcion || '',
+      PrecioPisoUSD: p.PrecioPisoUSD == null ? '' : Number(p.PrecioPisoUSD), PrecioTechoUSD: p.PrecioTechoUSD == null ? '' : Number(p.PrecioTechoUSD),
     });
   }
   // Listas desplegables en 1.000 filas
@@ -62,6 +63,7 @@ async function descargarLayout({ categorias, productos, nombreTienda }) {
     '3. Si la unidad es Caja, escribe cuántas unidades trae en «Unidades por caja».',
     '4. «Existencia en tienda» es cuántos tienes HOY. Si la dejas vacía, el stock no se toca.',
     '5. Si el SKU (o, sin SKU, el código de barras) ya existe, el producto se actualiza; si no, se crea.',
+    '   También puedes subir tu propia plantilla: el sistema reconoce columnas como «Producto», «Unidad de Medida», «Precio Venta USD», «Costo Proveedor USD» o «Existencia Inicial Tienda».',
     '6. Los productos del catálogo de VIDA solo cargan su existencia: su nombre y precio los define VIDA.',
     `7. Máximo ${MAX_FILAS_LAYOUT} productos por archivo. Guárdalo como .xlsx y súbelo en Inventario → Carga por layout.`,
     '',
@@ -88,6 +90,7 @@ export default function CargaLayout({ esVida, idPuntoVentaUsuario, onClose, onCa
   const [proc, setProc] = useState(false);
   const [error, setError] = useState('');
   const [hecho, setHecho] = useState(null);
+  const [leido, setLeido] = useState(null);   // de qué hoja y fila salieron los productos
 
   useEffect(() => {
     if (!esVida) return;
@@ -120,13 +123,24 @@ export default function CargaLayout({ esVida, idPuntoVentaUsuario, onClose, onCa
 
   async function leerArchivo(file) {
     if (!file) return;
-    setError(''); setPlan(null); setHecho(null); setArchivo(file.name);
+    setError(''); setPlan(null); setHecho(null); setArchivo(file.name); setLeido(null);
     try {
       const XLSX = await import('xlsx');
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      const hoja = wb.Sheets.Productos || wb.Sheets[wb.SheetNames[0]];
-      const lista = filasDesdeHoja(XLSX.utils.sheet_to_json(hoja, { defval: '', raw: true }));
-      if (!lista.length) { setError('El archivo no trae productos en la hoja «Productos».'); return; }
+      // Se lee la hoja que más productos reconozca (el layout de VIDA o la
+      // plantilla propia de la tienda, con su título arriba y otros nombres)
+      let mejor = null;
+      for (const nombre of wb.SheetNames) {
+        const r = filasDesdeMatriz(XLSX.utils.sheet_to_json(wb.Sheets[nombre], { header: 1, defval: '', raw: true }));
+        if (r.encabezadoFila && (!mejor || r.filas.length > mejor.filas.length)) mejor = { ...r, hoja: nombre };
+      }
+      if (!mejor) {
+        setError(`No encontré la fila de encabezados en «${file.name}». Necesito al menos una columna con el nombre del producto (Nombre o Producto) y otra como Categoría, Unidad o Precio de venta. Lo más fácil: baja el layout del paso 1 y copia ahí tus productos.`);
+        return;
+      }
+      const lista = mejor.filas;
+      setLeido({ hoja: mejor.hoja, fila: mejor.encabezadoFila, ignoradas: mejor.ignoradas });
+      if (!lista.length) { setError(`La hoja «${mejor.hoja}» tiene los encabezados en la fila ${mejor.encabezadoFila}, pero ninguna fila con productos debajo.`); return; }
       if (lista.length > MAX_FILAS_LAYOUT) { setError(`El archivo trae ${lista.length} productos; el máximo es ${MAX_FILAS_LAYOUT}. Divídelo en varios.`); return; }
       setFilas(lista);
       await revisar(lista);
@@ -156,7 +170,7 @@ export default function CargaLayout({ esVida, idPuntoVentaUsuario, onClose, onCa
         <div className="flex items-center justify-between gap-3 p-5 border-b border-gray-100">
           <div className="min-w-0">
             <h3 className="font-black text-gray-800 text-lg flex items-center gap-2"><FileSpreadsheet size={20} className="text-vida-green" /> Carga por layout</h3>
-            <p className="text-xs text-gray-500">Da de alta o actualiza muchos productos de una tienda con un Excel.</p>
+            <p className="text-xs text-gray-500">Da de alta o actualiza muchos productos <b>de una tienda</b> con un Excel: el layout de VIDA o tu propia plantilla.</p>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>
@@ -193,6 +207,13 @@ export default function CargaLayout({ esVida, idPuntoVentaUsuario, onClose, onCa
             </div>
           )}
 
+          <div className="text-xs text-gray-600 bg-vida-blue-light/60 rounded-xl px-4 py-3 space-y-1">
+            <p><b>¿A quién se le cargan los productos?</b> {esVida
+              ? <>A la tienda que elijas: quedan como <b>productos propios de esa tienda</b>, o al <b>catálogo de VIDA</b> si marcas la casilla.</>
+              : <>A <b>tu tienda</b>: los productos nuevos quedan como tuyos. De los productos de VIDA solo se carga tu existencia.</>}</p>
+            {esVida && <p><b>¿Es la lista de precios de un proveedor?</b> Esa no va aquí: súbela en <b>Proveedores → Lista de precios (Excel)</b>.</p>}
+          </div>
+
           {/* Paso 1 */}
           <section className="rounded-2xl border border-gray-100 p-4 space-y-3">
             <p className="font-bold text-gray-800">1. Baja el layout</p>
@@ -217,6 +238,10 @@ export default function CargaLayout({ esVida, idPuntoVentaUsuario, onClose, onCa
             </label>
           </section>
 
+          {leido && !error && (
+            <p className="text-xs text-gray-500">Leí la hoja «{leido.hoja}», con los encabezados en la fila {leido.fila}.
+              {leido.ignoradas.length > 0 && <> No se usan las columnas: {leido.ignoradas.join(', ')}.</>}</p>
+          )}
           {error && <p role="alert" className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-3">{error}</p>}
           {proc && !plan && <p className="text-sm text-gray-500">Revisando…</p>}
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validarRegistro } from '../src/services/prospectos.service.js';
+import { destinatariosAviso } from '../src/services/prospectos.service.js';
 
 const ok = { nombre: '  María  Pérez ', email: 'Maria@Correo.com', telefono: '+58 414 000 0000', interes: 'tienda', mensaje: 'Tengo una bodega\nen Maturín' };
 
@@ -30,4 +31,16 @@ test('el campo oculto lleno delata a un robot', () => {
 test('recorta textos largos', () => {
   const r = validarRegistro({ ...ok, mensaje: 'x'.repeat(5000) });
   assert.equal(r.datos.Mensaje.length, 1000);
+});
+
+test('acepta «asesor comercial» como interés', () => {
+  const r = validarRegistro({ nombre: 'Ana Pérez', email: 'ana@correo.com', interes: 'asesor' });
+  assert.equal(r.datos.Interes, 'asesor');
+});
+
+test('avisa a cada SUPER_ADMIN y al buzón de VIDA, sin repetir', () => {
+  assert.deepEqual(
+    destinatariosAviso(['Jefe@Vida.com', 'jefe@vida.com', '', null, 'malo'], ['ventas@vida.com', 'jefe@vida.com']),
+    ['jefe@vida.com', 'ventas@vida.com']);
+  assert.deepEqual(destinatariosAviso([], [undefined]), []);
 });

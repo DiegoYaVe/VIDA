@@ -10,6 +10,7 @@ import {
   MapPin, Clock, Store, CreditCard, ShieldCheck, Ban, Star, UserPlus, UserCheck, AlertTriangle, FileText, MessageCircle,
 } from 'lucide-react';
 import api from '../services/api.js';
+import CatalogoVacio from './CatalogoVacio.jsx';
 import { descargarOrdenCompra, mensajeWhatsApp, telefonoWhatsApp } from '../utils/ordenCompraPDF.js';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -138,9 +139,7 @@ export function TabPedirVida({ matriz, puntosVenta, operaMatriz, onPedidoCreado 
               );
             })}
             {productos.length === 0 && (
-              <p className="sm:col-span-2 text-center text-gray-400 py-10 text-sm">
-                {q ? 'Ningún producto coincide' : 'VIDA todavía no tiene productos con proveedor y precio de lista'}
-              </p>
+              <div className="sm:col-span-2"><CatalogoVacio filtrando={!!q} pedirVida esVida={!!operaMatriz} /></div>
             )}
           </div>
         )}
@@ -451,7 +450,7 @@ export function ModalPedidoVida({ idPedidoMatriz, onClose, onCambiado, recargarS
     try {
       const r = await api.post(`/reabasto-vida/pedidos/${idPedidoMatriz}/${ruta}`, body);
       if (okMsg) setAviso(typeof okMsg === 'function' ? okMsg(r.data) : okMsg);
-      onCambiado?.(); await cargar();
+      onCambiado?.(); window.dispatchEvent(new Event('vida:pendientes')); await cargar();
     } catch (e) { setError(e.response?.data?.error || 'No se pudo completar'); }
     finally { setProc(false); }
   }

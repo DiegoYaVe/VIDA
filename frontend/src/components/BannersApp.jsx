@@ -1,11 +1,14 @@
 // Banners de la app VIDA Compras (Precios → Banners de la app).
-// Lo que se sube aquí sale en el carrusel del inicio de la app; el marcado
+// Cada anuncio elige dónde sale (tarea 31): el carrusel del inicio, a pantalla
+// completa al abrir la app, de vez en cuando mientras se navega, o en la
+// sección «Aliados». Lo que va al carrusel es lo de siempre; el marcado
 // como "Promo del día" sale además en una ventana al abrir la app (una vez
 // al día por persona). Si no hay banners, la app arma tarjetas solas con las
 // promociones vigentes.
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, X, Save, Image as ImageIcon, AlertTriangle, Sparkles, Upload } from 'lucide-react';
 import api, { API_ORIGIN } from '../services/api.js';
+import BotonManual, { GUIA_PUBLICAR_APP } from './BotonManual.jsx';
 
 const ACCIONES = [
   { id: 'OFERTAS', label: 'Abrir la pantalla de Ofertas' },
@@ -16,14 +19,23 @@ const ACCIONES = [
   { id: 'URL', label: 'Abrir un enlace (Instagram, web…)' },
   { id: 'NINGUNA', label: 'Nada (solo informativo)' },
 ];
+// Dónde sale el anuncio (mismo orden y nombres que el servidor)
+const UBICACIONES = [
+  { id: 'CARRUSEL', label: 'Carrusel del inicio', ayuda: 'Horizontal, arriba del inicio. Medida: 1200 × 580 px.', corto: 'Carrusel' },
+  { id: 'APERTURA', label: 'Al abrir la app (pantalla completa)', ayuda: 'Sale después del logo, una vez al día por cliente, a pantalla completa y sin precio (ej.: «Agua VIDA ya disponible»). Medida: 1080 × 1600 px (vertical).', corto: 'Al abrir' },
+  { id: 'FLASH', label: 'Flash mientras navega (pantalla completa)', ayuda: 'Aparece de vez en cuando mientras el cliente recorre la app; se cierra con la X. Medida: 1080 × 1600 px (vertical).', corto: 'Flash' },
+  { id: 'ALIADO', label: 'Sección «Aliados»', ayuda: 'Gremios, aliados y patrocinantes. Sale en la sección Aliados de la app. Medida: 1200 × 580 px.', corto: 'Aliado' },
+];
+const vertical = (u) => u === 'APERTURA' || u === 'FLASH';
 const COLORES = ['#001034', '#0C2A5E', '#1A6A9A', '#1F7A3F', '#B7791F', '#C53030'];
-const VACIO = { Titulo: '', Subtitulo: '', Accion: 'OFERTAS', Destino: '', ColorFondo: '#001034', Orden: 0, EsPromoDelDia: false, FechaInicio: '', FechaFin: '', Status: 'ACTIVO' };
+const VACIO = { Titulo: '', Subtitulo: '', Accion: 'OFERTAS', Destino: '', ColorFondo: '#001034', Orden: 0, EsPromoDelDia: false, FechaInicio: '', FechaFin: '', Status: 'ACTIVO', Ubicacion: 'CARRUSEL' };
 const urlImg = (u) => (!u ? null : String(u).startsWith('http') ? u : API_ORIGIN + u);
 
 function Vista({ b }) {
   const img = urlImg(b.ImagenURL);
+  const alto = vertical(b.Ubicacion);
   return (
-    <div className="relative w-full aspect-[2.08/1] rounded-2xl overflow-hidden text-white" style={{ background: b.ColorFondo || '#001034' }}>
+    <div className={`relative rounded-2xl overflow-hidden text-white ${alto ? 'w-1/2 mx-auto aspect-[1080/1600]' : 'w-full aspect-[2.08/1]'}`} style={{ background: b.ColorFondo || '#001034' }}>
       {img ? <img src={img} alt="" className="w-full h-full object-cover" /> : (
         <div className="h-full p-4 flex flex-col justify-center gap-1 max-w-[88%]">
           <p className="font-black text-lg leading-tight line-clamp-2">{b.Titulo || 'Título del banner'}</p>
@@ -85,6 +97,13 @@ function Editor({ inicial, productos, categorias, onCerrar, onGuardado }) {
               <input value={f.Subtitulo || ''} maxLength={160} onChange={(e) => cambiar('Subtitulo', e.target.value)}
                 className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Ej.: Solo en tiendas VIDA de Maturín" />
             </label>
+            <label className="block text-xs font-bold text-gray-600">Dónde sale
+              <select value={f.Ubicacion || 'CARRUSEL'} onChange={(e) => cambiar('Ubicacion', e.target.value)}
+                className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
+                {UBICACIONES.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
+              </select>
+              <span className="block mt-1 text-[11px] font-normal text-gray-500">{UBICACIONES.find((u) => u.id === (f.Ubicacion || 'CARRUSEL'))?.ayuda}</span>
+            </label>
             <label className="block text-xs font-bold text-gray-600">Al tocar el banner
               <select value={f.Accion} onChange={(e) => { cambiar('Accion', e.target.value); cambiar('Destino', ''); }}
                 className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
@@ -130,17 +149,17 @@ function Editor({ inicial, productos, categorias, onCerrar, onGuardado }) {
                 </select>
               </label>
             </div>
-            <label className="flex items-start gap-2 text-sm text-gray-700 bg-amber-50 border border-amber-100 rounded-xl p-3 cursor-pointer">
+            {(f.Ubicacion || 'CARRUSEL') === 'CARRUSEL' && <label className="flex items-start gap-2 text-sm text-gray-700 bg-amber-50 border border-amber-100 rounded-xl p-3 cursor-pointer">
               <input type="checkbox" checked={!!f.EsPromoDelDia} onChange={(e) => cambiar('EsPromoDelDia', e.target.checked)} className="mt-0.5" />
               <span><b>Promo del día</b><br /><span className="text-xs text-gray-500">Sale en una ventana al abrir la app (una vez al día por cliente).</span></span>
-            </label>
+            </label>}
           </div>
 
           <div className="space-y-3">
             <p className="text-xs font-bold text-gray-600">Así se verá en la app</p>
             <Vista b={{ ...f, ImagenURL: null }} />
             {vista ? (
-              <div className="relative w-full aspect-[2.08/1] rounded-2xl overflow-hidden border border-gray-100">
+              <div className={`relative rounded-2xl overflow-hidden border border-gray-100 ${vertical(f.Ubicacion) ? 'w-1/2 mx-auto aspect-[1080/1600]' : 'w-full aspect-[2.08/1]'}`}>
                 <img src={vista} alt="" className="w-full h-full object-cover" />
               </div>
             ) : null}
@@ -148,7 +167,7 @@ function Editor({ inicial, productos, categorias, onCerrar, onGuardado }) {
               <Upload size={16} /> {vista ? 'Cambiar imagen' : 'Subir imagen (opcional)'}
               <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={elegirImagen} />
             </label>
-            <p className="text-[11px] text-gray-400">Medida recomendada: 1200 × 580 px (horizontal). Con imagen, se muestra solo la imagen: pon el texto dentro de ella.</p>
+            <p className="text-[11px] text-gray-400">Medida recomendada: {vertical(f.Ubicacion) ? '1080 × 1600 px (vertical)' : '1200 × 580 px (horizontal)'}. Con imagen, se muestra solo la imagen: pon el texto dentro de ella.</p>
             {!vista && (
               <div>
                 <p className="text-xs font-bold text-gray-600 mb-1.5">Color de fondo</p>
@@ -200,13 +219,16 @@ export default function BannersApp({ puedeEscribir, productos = [], categorias =
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-black text-gray-900">Banners de la app VIDA Compras</h2>
-          <p className="text-xs text-gray-500 max-w-xl">Salen en el carrusel del inicio de la app. Si no hay banners activos, la app muestra sola una tarjeta por cada promoción vigente.</p>
+          <p className="text-xs text-gray-500 max-w-xl">Cada anuncio elige dónde sale: el carrusel del inicio, a pantalla completa al abrir la app, como flash mientras se navega o en la sección Aliados. Si no hay banners en el carrusel, la app muestra sola una tarjeta por cada promoción vigente.</p>
         </div>
+        <div className="flex items-center gap-2">
+        <BotonManual href={GUIA_PUBLICAR_APP} texto="Guía: publicar en la app" />
         {puedeEscribir && datos.disponible && (
           <button onClick={() => setEditando({})} className="flex items-center gap-1.5 bg-vida-blue text-white text-sm font-bold px-4 py-2 rounded-xl">
             <Plus size={16} /> Nuevo banner
           </button>
         )}
+        </div>
       </div>
 
       {!datos.disponible && (
@@ -234,7 +256,8 @@ export default function BannersApp({ puedeEscribir, productos = [], categorias =
                     {ACCIONES.find((a) => a.id === b.Accion)?.label}
                     {b.FechaInicio || b.FechaFin ? ` · ${b.FechaInicio || '…'} a ${b.FechaFin || '…'}` : ''}
                   </p>
-                  <div className="flex gap-1.5 mt-1">
+                  <div className="flex gap-1.5 mt-1 flex-wrap">
+                    <span className="text-[10px] font-bold bg-sky-50 text-sky-800 rounded-full px-2 py-0.5">{UBICACIONES.find((u) => u.id === (b.Ubicacion || 'CARRUSEL'))?.corto}</span>
                     {b.EsPromoDelDia ? <span className="text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 flex items-center gap-1"><Sparkles size={10} /> Promo del día</span> : null}
                     {b.Status !== 'ACTIVO' ? <span className="text-[10px] font-bold bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">Pausado</span> : null}
                   </div>

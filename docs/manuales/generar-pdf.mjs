@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const salida = resolve(aqui, '../../frontend/public/manuales');
-const MANUALES = ['manual-plus-estrella'];
+const MANUALES = ['manual-plus-estrella', 'guia-publicar-app'];
 
 const navegador = [
   process.env.CHROME,

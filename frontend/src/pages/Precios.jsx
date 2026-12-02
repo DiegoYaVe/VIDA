@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Tag, Percent, DollarSign, Layers, RefreshCw, Plus, Pencil, Trash2,
   X, Save, Search, AlertTriangle, CheckCircle, Circle, Package,
-  Image as ImageIcon, Download, Share2,
+  Image as ImageIcon, Download, Share2, Lock,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import api, { API_ORIGIN } from '../services/api.js';
@@ -12,7 +12,10 @@ import { useAuthStore } from '../store/authStore.js';
 import BannersApp from '../components/BannersApp.jsx';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const ROLES_ESCRITURA = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN'];
+const ROLES_ESCRITURA = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN_ESTADO', 'ADMIN'];
+// VIDA (y la red) cambian cualquier precio; una tienda, solo el de sus productos
+// propios. Los del catálogo de VIDA tienen un solo precio para toda la red (tarea 34).
+const ROLES_RED = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN_ESTADO'];
 
 const TIPO_LABEL = {
   DESCUENTO_PCT:   '% de descuento',
@@ -276,6 +279,13 @@ function TabPromociones({ puedeEscribir, categorias, productos }) {
 
 // ─── TAB: Precios ─────────────────────────────────────────────────────────────
 function TabPrecios({ puedeEscribir }) {
+  const { usuario } = useAuthStore();
+  // El ADMIN de la Matriz es VIDA: lo dice el servidor (operaMatriz)
+  const [operaMatriz, setOperaMatriz] = useState(false);
+  useEffect(() => { api.get('/matriz').then(r => setOperaMatriz(!!r.data?.operaMatriz)).catch(() => {}); }, []);
+  const esVida = ROLES_RED.includes(usuario?.TipoUsuario) || operaMatriz;
+  const editable = (p) => puedeEscribir && (esVida ||
+    (p.idPuntoVentaDueno != null && String(p.idPuntoVentaDueno) === String(usuario?.idPuntoVenta)));
   const [prods, setProds]   = useState(null);
   const [cargando, setCarg] = useState(true);
   const [edit, setEdit]     = useState({}); // idProducto -> nuevo precio
@@ -305,7 +315,7 @@ function TabPrecios({ puedeEscribir }) {
     try {
       const items = Object.entries(edit).map(([idProducto, PrecioUSD]) => ({ idProducto: Number(idProducto), PrecioUSD: Number(PrecioUSD) }));
       const r = await api.put('/inventario/productos/precios', items);
-      setMsg(`${r.data.actualizados} precio(s) actualizado(s) ✓`);
+      setMsg(`${r.data.actualizados} precio(s) actualizado(s) ✓${r.data.aviso ? ` · ${r.data.aviso}` : ''}`);
       setEdit({});
       cargar();
       setTimeout(() => setMsg(''), 3000);
@@ -324,6 +334,12 @@ function TabPrecios({ puedeEscribir }) {
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar producto o SKU…"
             className="pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl w-64" />
         </div>
+        {puedeEscribir && !esVida && (
+          <p className="text-xs text-gray-500 flex items-start gap-1.5 max-w-xl">
+            <Lock size={13} className="shrink-0 text-gray-400 mt-0.5" />
+            <span>Puedes cambiar el precio de <b className="text-gray-700">tus productos propios</b>. Los del catálogo de VIDA tienen un solo precio para toda la red y los define VIDA.</span>
+          </p>
+        )}
         {puedeEscribir && cambios > 0 && (
           <div className="flex items-center gap-3">
             {msg && <span className={`text-sm font-semibold ${msg.includes('✓') ? 'text-green-600' : 'text-red-600'}`}>{msg}</span>}
@@ -358,11 +374,18 @@ function TabPrecios({ puedeEscribir }) {
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-1">
                         <span className="text-gray-400 text-xs">$</span>
+                        {puedeEscribir && !editable(p) ? (
+                          <span className="inline-flex items-center gap-1.5 text-sm text-gray-700" title="Precio del catálogo de VIDA: lo define VIDA para toda la red">
+                            {Number(p.PrecioUSD).toFixed(2)}
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-gray-400 bg-gray-100 rounded px-1.5 py-0.5"><Lock size={10} /> VIDA</span>
+                          </span>
+                        ) : (
                         <input
                           type="number" step="0.01" value={val}
                           disabled={!puedeEscribir}
                           onChange={e => setEdit(ed => ({ ...ed, [p.idProducto]: e.target.value }))}
                           className={`w-24 border rounded-lg px-2 py-1 text-sm ${cambiado ? 'border-vida-green bg-green-50 font-bold' : 'border-gray-200'} disabled:bg-gray-50`} />
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -2,6 +2,7 @@
 import { authenticate, requireRole } from '../middlewares/auth.js';
 import { authenticateCliente, authenticateRepartidor } from '../middlewares/authDelivery.js';
 import { trazadoHandler } from '../services/trazadoRuta.service.js';
+import { categoriasApp, popularesApp, proveedoresApp, registrarConsentimiento } from '../controllers/appPublicidad.controller.js';
 import { solicitarCodigoRecuperacion, restablecerPasswordCliente } from '../controllers/delivery/recuperacion.js';
 import {
   // Cliente
@@ -78,6 +79,10 @@ export async function deliveryRoutes(fastify) {
   // ── Sin auth (app pública) ────────────────────────────────────────────
   fastify.get('/delivery/sucursales',   listarSucursales);
   fastify.get('/delivery/productos',    listarProductosApp);
+  // Categorías con foto y color, lo más vendido y proveedores publicados (tareas 40, 42, 39/43/51)
+  fastify.get('/delivery/categorias',   categoriasApp);
+  fastify.get('/delivery/populares',    popularesApp);
+  fastify.get('/delivery/proveedores-app', proveedoresApp);
   // Precios del carrito con promociones (mismos montos que cobra el pedido)
   fastify.post('/delivery/carrito/precios',
     { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, preciosCarrito);
@@ -96,6 +101,8 @@ export async function deliveryRoutes(fastify) {
     { config: { rateLimit: { max: 10, timeWindow: '10 minutes' } } }, restablecerPasswordCliente);
   fastify.get('/delivery/cliente/confirmar-email',  confirmarEmailCliente);
   fastify.post('/delivery/cliente/google/native',   googleLoginNativo);
+  // Aviso de privacidad aceptado (tarea 38)
+  fastify.post('/delivery/cliente/consentimiento', { preHandler: [authenticateCliente] }, registrarConsentimiento);
 
   // ── Cliente autenticado ───────────────────────────────────────────────
   fastify.put('/delivery/cliente/fcm',

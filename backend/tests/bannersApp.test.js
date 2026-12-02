@@ -50,3 +50,21 @@ test('validación de lo que manda el panel', () => {
   assert.equal(ok.datos.Orden, 3);
   assert.equal(ok.datos.EsPromoDelDia, true);
 });
+
+// ── Tarea 31: anuncios al abrir, flash y aliados ──
+test('cada anuncio va a su lugar: carrusel, apertura, flash y aliados', () => {
+  const r = armarInicio([
+    { idBanner: 1, Titulo: 'Agua VIDA ya disponible', Accion: 'NINGUNA', Ubicacion: 'APERTURA' },
+    { idBanner: 2, Titulo: 'Farmacia aliada', Accion: 'URL', Destino: 'https://x.com', Ubicacion: 'ALIADO' },
+    { idBanner: 3, Titulo: 'Café PLUS', Accion: 'PRODUCTO', Destino: '5', Ubicacion: 'FLASH' },
+    { idBanner: 4, Titulo: 'Ofertas', Accion: 'OFERTAS' },
+  ], []);
+  assert.deepEqual(r.banners.map((b) => b.id), ['banner-4']);
+  assert.deepEqual([r.apertura[0].id, r.aliados[0].id, r.flash[0].id], ['banner-1', 'banner-2', 'banner-3']);
+});
+
+test('la ubicación se valida y por defecto es el carrusel', () => {
+  assert.equal(validarBanner({ Titulo: 'X', Ubicacion: 'apertura' }).datos.Ubicacion, 'APERTURA');
+  assert.equal(validarBanner({ Titulo: 'X', Ubicacion: 'otra' }).datos.Ubicacion, 'CARRUSEL');
+  assert.equal(validarBanner({ Titulo: 'X' }).datos.Ubicacion, 'CARRUSEL');
+});

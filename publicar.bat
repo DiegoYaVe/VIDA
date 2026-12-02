@@ -1,11 +1,13 @@
 @echo off
 rem Publica VIDA a produccion por FTP (SmarterASP / IIS + iisnode).
-rem Sube el backend y/o el contenido compilado del panel (frontend\dist).
+rem Sube el backend y/o el contenido compilado del panel (frontend\dist), o la
+rem pagina web publica (landing\, comercializadoravida.com).
 rem
 rem   publicar.bat                que subir se pregunta
 rem   publicar.bat backend        solo el backend
 rem   publicar.bat panel          solo el panel
 rem   publicar.bat todo           backend y panel
+rem   publicar.bat web            solo la pagina web (carpeta landing)
 rem
 rem Modificadores:
 rem   --build      compila el panel (npm run build) antes de subirlo
@@ -32,13 +34,14 @@ if "%~1"=="" goto fin_args
 if /i "%~1"=="backend"   set "QUE=backend"    & shift & goto args
 if /i "%~1"=="panel"     set "QUE=panel"      & shift & goto args
 if /i "%~1"=="todo"      set "QUE=todo"       & shift & goto args
+if /i "%~1"=="web"       set "QUE=web"        & shift & goto args
 if /i "%~1"=="--simular" set "SIMULAR=1"      & shift & goto args
 if /i "%~1"=="--limpiar" set "LIMPIAR=1"      & shift & goto args
 if /i "%~1"=="--modulos" set "MODULOS=1"      & shift & goto args
 if /i "%~1"=="--build"   set "BUILD=1"        & shift & goto args
 if /i "%~1"=="--si"      set "SINPREGUNTAR=1" & shift & goto args
 echo [ERROR] Opcion desconocida: %~1
-echo         Uso: publicar.bat [backend^|panel^|todo] [--build] [--simular] [--limpiar] [--modulos] [--si]
+echo         Uso: publicar.bat [backend^|panel^|todo^|web] [--build] [--simular] [--limpiar] [--modulos] [--si]
 exit /b 2
 :fin_args
 
@@ -70,20 +73,27 @@ if not defined QUE (
   echo   Que publicas a PRODUCCION?
   echo     1^) Backend ^(api^)
   echo     2^) Panel web
-  echo     3^) Los dos
+  echo     3^) Backend y panel
+  echo     4^) Pagina web ^(landing^)
   echo.
-  set /p "OPCION=  Opcion [1/2/3]: "
+  set /p "OPCION=  Opcion [1/2/3/4]: "
   if "!OPCION!"=="1" set "QUE=backend"
   if "!OPCION!"=="2" set "QUE=panel"
   if "!OPCION!"=="3" set "QUE=todo"
+  if "!OPCION!"=="4" set "QUE=web"
   if not defined QUE (
     echo [ERROR] Opcion invalida.
     exit /b 2
   )
 )
 
+rem -- El panel entra solo con "panel" o "todo" ------------------------------
+set "CON_PANEL="
+if "%QUE%"=="panel" set "CON_PANEL=1"
+if "%QUE%"=="todo"  set "CON_PANEL=1"
+
 rem -- Compilar el panel si se pidio ---------------------------------------
-if defined BUILD if not "%QUE%"=="backend" (
+if defined BUILD if defined CON_PANEL (
   echo.
   echo === Compilando el panel ===
   pushd "%RAIZ%frontend" || exit /b 1
@@ -96,12 +106,12 @@ if defined BUILD if not "%QUE%"=="backend" (
   popd
 )
 
-if not "%QUE%"=="backend" if not exist "%RAIZ%frontend\dist\index.html" (
+if defined CON_PANEL if not exist "%RAIZ%frontend\dist\index.html" (
   echo [ERROR] No existe frontend\dist\index.html. Compila primero:
   echo         publicar.bat %QUE% --build
   exit /b 1
 )
-if not "%QUE%"=="backend" if not exist "%RAIZ%frontend\dist\web.config" (
+if defined CON_PANEL if not exist "%RAIZ%frontend\dist\web.config" (
   echo [ERROR] frontend\dist\web.config no existe. Sin el, IIS responde
   echo         index.html a las llamadas del API. Revisa frontend\public\web.config.
   exit /b 1
@@ -115,8 +125,10 @@ if defined SIMULAR (
   echo === PUBLICAR A PRODUCCION ===
 )
 echo   Que:  %QUE%
-if not "%QUE%"=="panel"   echo   Backend -^> !FTP_HOST_BACKEND!!FTP_HOST! : !REMOTO_BACKEND!
-if not "%QUE%"=="backend" echo   Panel   -^> !FTP_HOST_PANEL!!FTP_HOST! : !REMOTO_PANEL!
+if "%QUE%"=="backend" echo   Backend -^> !FTP_HOST_BACKEND!!FTP_HOST! : !REMOTO_BACKEND!
+if "%QUE%"=="todo"    echo   Backend -^> !FTP_HOST_BACKEND!!FTP_HOST! : !REMOTO_BACKEND!
+if defined CON_PANEL   echo   Panel   -^> !FTP_HOST_PANEL!!FTP_HOST! : !REMOTO_PANEL!
+if "%QUE%"=="web"     echo   Web     -^> !FTP_HOST_WEB!!FTP_HOST! : !REMOTO_WEB!
 if defined LIMPIAR echo   Ojo: --limpiar borra del panel remoto lo que no este en dist.
 echo.
 if not defined SIMULAR if not defined SINPREGUNTAR (
@@ -130,6 +142,7 @@ if not defined SIMULAR if not defined SINPREGUNTAR (
 set "FALLO=0"
 if "%QUE%"=="backend" call :backend
 if "%QUE%"=="panel"   call :panel
+if "%QUE%"=="web"     call :web
 if "%QUE%"=="todo" (
   call :backend
   if "!FALLO!"=="0" call :panel
@@ -138,7 +151,8 @@ if "%QUE%"=="todo" (
 echo.
 if "!FALLO!"=="0" (
   echo === Listo ===
-  if not "%QUE%"=="backend" if not defined SIMULAR (
+  if "%QUE%"=="web" if not defined SIMULAR if defined URL_WEB echo   !URL_WEB!
+  if defined CON_PANEL if not defined SIMULAR (
     echo   El panel es PWA: si el navegador muestra la version vieja,
     echo   DevTools - Application - Clear site data, o Ctrl+F5.
     if defined URL_PANEL echo   !URL_PANEL!
@@ -204,7 +218,30 @@ if errorlevel 1 (
 exit /b 0
 
 rem ========================================================================
-rem Toma las credenciales del destino (%1 = BACKEND o PANEL). Si no hay
+:web
+echo.
+echo === Pagina web ===
+if not defined REMOTO_WEB (
+  echo [ERROR] Falta REMOTO_WEB en publicar.env ^(carpeta del sitio comercializadoravida.com en el FTP^)
+  set "FALLO=1"
+  exit /b 1
+)
+if not exist "%RAIZ%landing\index.html" (
+  echo [ERROR] No existe landing\index.html
+  set "FALLO=1"
+  exit /b 1
+)
+call :credenciales WEB
+rem Sube index.html y assets\. No borra nada del servidor.
+call :sincronizar "%RAIZ%landing" "!REMOTO_WEB!" "" ""
+if errorlevel 1 (
+  set "FALLO=1"
+  exit /b 1
+)
+exit /b 0
+
+rem ========================================================================
+rem Toma las credenciales del destino (%1 = BACKEND, PANEL o WEB). Si no hay
 rem valores propios de ese destino, usa los generales.
 :credenciales
 set "H=!FTP_HOST_%1!"

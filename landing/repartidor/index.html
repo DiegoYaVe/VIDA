@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Descarga VIDA Repartidor | Comercializadora VIDA</title>
+<meta name="description" content="Reparte con VIDA: recibe pedidos cerca de ti y cobra por cada entrega." />
+<link rel="icon" href="../assets/symbol.png" />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+<!-- Tarea 46 (1 dic 2026): destino del QR. En Android abre Google Play, en
+     iPhone el App Store; en computadora muestra los botones y el QR. -->
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var android = "https://play.google.com/store/apps/details?id=com.vida.repartidor";
+    var ios = null;
+    if (/android/i.test(ua) && android) { location.replace(android); return; }
+    if (/iphone|ipad|ipod/i.test(ua) && ios) { location.replace(ios); }
+  })();
+</script>
+<style>
+  :root{--navy:#0a1d44;--blue:#1f7ec4;--green:#36a93a;--muted:#5b6b82;--soft:#f3f7fc}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--soft);color:var(--navy);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+  .tarjeta{background:#fff;border-radius:24px;box-shadow:0 18px 50px rgba(10,29,68,.10);max-width:440px;width:100%;padding:32px 24px;text-align:center}
+  .logo{height:56px;margin-bottom:18px}
+  h1{font-family:'Montserrat',sans-serif;font-weight:900;font-size:28px;line-height:1.15}
+  .lema{color:var(--muted);margin:10px 0 18px}
+  ul{list-style:none;text-align:left;display:grid;gap:8px;margin:0 auto 22px;max-width:320px}
+  li{display:flex;gap:10px;align-items:center;font-weight:600}
+  li::before{content:'✓';color:#fff;background:linear-gradient(120deg,var(--blue),var(--green));border-radius:50%;width:22px;height:22px;flex:none;display:grid;place-items:center;font-size:13px}
+  .botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .botones img{height:48px}
+  .pronto{display:inline-flex;align-items:center;height:48px;padding:0 14px;border-radius:10px;background:#eef2f7;color:var(--muted);font-size:13px;font-weight:600}
+  .qr{margin-top:22px;padding-top:20px;border-top:1px solid #e6edf5}
+  .qr img{width:180px;height:180px}
+  .qr p{font-size:13px;color:var(--muted);margin-top:6px}
+  .volver{display:inline-block;margin-top:18px;color:var(--blue);font-weight:600;font-size:14px;text-decoration:none}
+</style>
+</head>
+<body>
+  <main class="tarjeta">
+    <img class="logo" src="../assets/logo-nav.png" alt="Comercializadora VIDA" />
+    <h1>Descarga VIDA Repartidor</h1>
+    <p class="lema">Reparte con VIDA: recibe pedidos cerca de ti y cobra por cada entrega.</p>
+    <ul><li>Pedidos de las tiendas VIDA de tu zona</li><li>Ruta en el mapa hasta el cliente</li><li>Tus ganancias del día a la vista</li></ul>
+    <div class="botones">
+      <a href="https://play.google.com/store/apps/details?id=com.vida.repartidor" rel="noopener"><img src="../assets/app/google-play.png" alt="Disponible en Google Play" /></a>
+      <span class="pronto">iPhone: muy pronto</span>
+    </div>
+    <div class="qr">
+      <img src="../assets/qr/qr-repartidor.svg" alt="Código QR para descargar VIDA Repartidor" />
+      <p>Escanéalo con la cámara de tu teléfono</p>
+    </div>
+    <a class="volver" href="../">Conoce Comercializadora VIDA</a>
+  </main>
+</body>
+</html>

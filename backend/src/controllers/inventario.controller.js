@@ -74,7 +74,7 @@ export async function listarCategorias(request, reply) {
     const r = await pool.request()
       .input('idBranch', sql.BigInt, idBranch)
       .input('idCuenta', sql.BigInt, idCuenta)
-      .query(`SELECT idCategoria, Nombre, Descripcion, Icono, OrdenCategoria, Status, FechaAlta
+      .query(`SELECT idCategoria, Nombre, Descripcion, Icono, OrdenCategoria, Status, FechaAlta, ImagenCategoria, ColorCategoria
               FROM VIDA_INVENTARIO_CATEGORIAS
               WHERE idBranch = @idBranch AND idCuenta = @idCuenta AND Status = 'ACTIVO'
               ORDER BY OrdenCategoria, Nombre`);
@@ -555,7 +555,15 @@ export async function actualizarPreciosLote(request, reply) {
                   AND (@pvDueno IS NULL OR idPuntoVentaDueno = @pvDueno)`);
       actualizados += r.rowsAffected[0];
     }
-    return reply.send({ ok: true, actualizados, omitidos: items.length - actualizados });
+    const omitidos = items.length - actualizados;
+    // Tarea 34: una tienda solo cambia el precio de SUS productos; los del
+    // catálogo de VIDA tienen un solo precio para toda la red y no se tocan.
+    if (soloPropios && actualizados === 0)
+      return reply.code(403).send({ error: 'Solo puedes cambiar el precio de tus productos propios. Los del catálogo de VIDA los define VIDA para toda la red.' });
+    return reply.send({
+      ok: true, actualizados, omitidos,
+      ...(soloPropios && omitidos > 0 ? { aviso: `${omitidos} no se guardaron: son del catálogo de VIDA y su precio lo define VIDA.` } : {}),
+    });
   } catch (err) {
     request.log.error(err);
     return reply.code(500).send({ error: 'Error al actualizar precios' });

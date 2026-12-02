@@ -14,6 +14,10 @@ import {
 import {
   verListaProveedor, cargarListaProveedor, listarProductosNuevos, aprobarProductoNuevo, rechazarProductoNuevo,
 } from '../controllers/listaProveedor.controller.js';
+import {
+  verProveedorApp, guardarProveedorApp, logoProveedor,
+  crearRevista, subirPaginaRevista, quitarRevista, quitarPaginaRevista,
+} from '../controllers/appPublicidad.controller.js';
 
 export async function proveedoresRoutes(fastify) {
   const vida = { preHandler: [authenticate, requireMatriz] };
@@ -24,6 +28,16 @@ export async function proveedoresRoutes(fastify) {
   fastify.post('/proveedores', vida, crearProveedor);
   fastify.put('/proveedores/:idProveedor', vida, editarProveedor);
   fastify.patch('/proveedores/:idProveedor/status', vida, toggleProveedor);
+
+  // ── El proveedor en la app VIDA Compras: logo, proveedor clave, local o
+  //    nacional, y su revista o flyer (tareas 39, 43 y 51) ──
+  fastify.get('/proveedores/:idProveedor/app', vida, verProveedorApp);
+  fastify.put('/proveedores/:idProveedor/app', vida, guardarProveedorApp);
+  fastify.post('/proveedores/:idProveedor/logo', vida, logoProveedor);
+  fastify.post('/proveedores/:idProveedor/revistas', vida, crearRevista);
+  fastify.post('/proveedores/revistas/:idRevista/paginas', vida, subirPaginaRevista);
+  fastify.delete('/proveedores/revistas/:idRevista', vida, quitarRevista);
+  fastify.delete('/proveedores/revistas/paginas/:idPagina', vida, quitarPaginaRevista);
 
   // ── Productos por proveedor (PrecioCosto = precio de lista) ──────────
   fastify.get('/proveedores/:idProveedor/productos', vida, listarProductosProveedor);

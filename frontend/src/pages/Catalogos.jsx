@@ -9,6 +9,7 @@ import {
   Store, TrendingUp, Boxes, ArrowRight,
 } from 'lucide-react';
 import api, { API_ORIGIN } from '../services/api.js';
+import CatalogoVacio from '../components/CatalogoVacio.jsx';
 
 const USD = (v) => `$${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const NUM = (v) => Number(v || 0).toLocaleString('es-VE');
@@ -97,10 +98,7 @@ export default function Catalogos() {
 
         {/* Grid de productos */}
         {cargando ? <Spinner /> : productos.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <BookOpen size={48} className="mx-auto mb-3 opacity-20" />
-            <p className="font-medium">Sin productos en el catálogo</p>
-          </div>
+          <CatalogoVacio filtrando={!!(q.trim() || cat)} />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {productos.map(p => (

@@ -17,7 +17,16 @@ import { obtenerUbicacion, ordenarPorCercania, textoDistancia } from '../service
 import { useTasaReferencial } from '../services/moneda';
 import { plusPorTienda } from '../services/productosClub';
 
-export default function ProductosClubScreen() {
+// Textos de la pantalla según lo que muestra: los PLUS o los productos estrella
+const TIPOS = {
+  PLUS: { sello: 'PLUS', color: '#F2B705', titulo: 'Productos PLUS', sub: 'Los productos PLUS de cada tienda VIDA', buscar: 'Buscar un producto PLUS',
+    vacio: 'Todavía no hay productos PLUS disponibles cerca de ti.', icono: 'star-outline', es: (p) => p.EsProductoPlus, etiqueta: 'PLUS' },
+  ESTRELLA: { sello: '★', color: colores.celeste, titulo: 'Productos estrella', sub: 'Lo que cada tienda VIDA recomienda', buscar: 'Buscar un producto estrella',
+    vacio: 'Las tiendas aún no eligen sus productos estrella.', icono: 'sparkles-outline', es: (p) => p.EsEstrella, etiqueta: 'estrella' },
+};
+
+export default function ProductosClubScreen({ enPestana = false, tipo = 'PLUS' }) {
+  const T = TIPOS[tipo] || TIPOS.PLUS;
   const router = useRouter();
   const { idBranch, idCuenta } = useAuthStore();
   const tasa = useTasaReferencial();
@@ -52,27 +61,29 @@ export default function ProductosClubScreen() {
   const secciones = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     const filtrados = q ? productos.filter((p) => (p.Nombre || '').toLowerCase().includes(q)) : productos;
-    return plusPorTienda(filtrados, sucursales).map((g) => ({ ...g, data: g.productos }));
-  }, [productos, sucursales, busqueda]);
+    return plusPorTienda(filtrados, sucursales, T.es).map((g) => ({ ...g, data: g.productos }));
+  }, [productos, sucursales, busqueda, T]);
 
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="dark" />
       <View style={styles.barra}>
-        <TouchableOpacity style={styles.redondo} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} accessibilityLabel="Volver">
-          <Icono nombre="arrow-back" tam={22} />
-        </TouchableOpacity>
+        {!enPestana && (
+          <TouchableOpacity style={styles.redondo} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))} accessibilityLabel="Volver">
+            <Icono nombre="arrow-back" tam={22} />
+          </TouchableOpacity>
+        )}
         <View style={{ flex: 1 }}>
           <View style={styles.tituloFila}>
-            <View style={styles.sello}><Text style={styles.selloTexto}>PLUS</Text></View>
-            <Text style={styles.titulo} numberOfLines={1}>Productos Club VIDA</Text>
+            <View style={[styles.sello, { backgroundColor: T.color }]}><Text style={styles.selloTexto}>{T.sello}</Text></View>
+            <Text style={styles.titulo} numberOfLines={1}>{T.titulo}</Text>
           </View>
-          <Text style={styles.sub}>Los productos PLUS de cada tienda VIDA</Text>
+          <Text style={styles.sub}>{T.sub}</Text>
         </View>
       </View>
       <View style={styles.buscarCaja}>
-        <Buscador valor={busqueda} onCambiar={setBusqueda} placeholder="Buscar un producto PLUS" />
+        <Buscador valor={busqueda} onCambiar={setBusqueda} placeholder={T.buscar} />
       </View>
 
       {cargando ? (
@@ -97,7 +108,7 @@ export default function ProductosClubScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.tiendaNombre} numberOfLines={1}>{section.NombreSucursal}</Text>
                 <Text style={styles.tiendaSub} numberOfLines={1}>
-                  {[textoDistancia(section.DistanciaKm), `${section.data.length} producto${section.data.length === 1 ? '' : 's'} PLUS`].filter(Boolean).join(' · ')}
+                  {[textoDistancia(section.DistanciaKm), `${section.data.length} producto${section.data.length === 1 ? '' : 's'} ${T.etiqueta}`].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Icono nombre="chevron-forward" tam={18} color={colores.textoSuave} />
@@ -109,9 +120,9 @@ export default function ProductosClubScreen() {
           )}
           ListEmptyComponent={
             <View style={styles.centro}>
-              <Icono nombre="star-outline" tam={40} color={colores.textoTenue} />
+              <Icono nombre={T.icono} tam={40} color={colores.textoTenue} />
               <Text style={styles.vacio}>
-                {busqueda ? `No encontramos "${busqueda}" entre los productos PLUS.` : 'Todavía no hay productos PLUS disponibles cerca de ti.'}
+                {busqueda ? `No encontramos "${busqueda}" entre los productos ${T.etiqueta}.` : T.vacio}
               </Text>
             </View>
           }

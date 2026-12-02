@@ -31,7 +31,10 @@ function fmtSeg(s) {
 
 export default function Academia() {
   const { usuario } = useAuthStore();
-  const esCorp = CORP.includes(usuario?.TipoUsuario);
+  // VIDA = corporativo o el ADMIN de la Matriz (lo dice el servidor); la tienda no crea cursos
+  const [operaMatriz, setOperaMatriz] = useState(false);
+  useEffect(() => { api.get('/matriz').then(r => setOperaMatriz(!!r.data?.operaMatriz)).catch(() => {}); }, []);
+  const esCorp = CORP.includes(usuario?.TipoUsuario) || operaMatriz;
   const [tab, setTab] = useState('cursos');
 
   return (

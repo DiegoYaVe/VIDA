@@ -4,6 +4,8 @@
 import { BookOpen } from 'lucide-react';
 
 export const MANUAL_PLUS_ESTRELLA = '/manuales/manual-plus-estrella.pdf';
+// Guía para VIDA: cómo publicar en la app VIDA Compras (tarea 44)
+export const GUIA_PUBLICAR_APP = '/manuales/guia-publicar-app.pdf';
 
 export default function BotonManual({ href = MANUAL_PLUS_ESTRELLA, texto = 'Manual PLUS y Estrella' }) {
   return (

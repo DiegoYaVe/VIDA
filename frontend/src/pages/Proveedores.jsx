@@ -1,16 +1,17 @@
 // src/pages/Proveedores.jsx
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '../store/authStore.js';
-import api from '../services/api.js';
+import api, { API_ORIGIN } from '../services/api.js';
 import {
   Plus, Search, Edit2, Power, Package, ShoppingCart,
   X, Check, AlertCircle,
-  Truck, ClipboardList, Eye, ArrowRight, FileText, Link2, FileSpreadsheet, ListChecks,
+  Truck, ClipboardList, Eye, ArrowRight, FileText, Link2, FileSpreadsheet, ListChecks, Smartphone,
 } from 'lucide-react';
 import TablaDatos, { usePreferencia } from '../components/TablaDatos.jsx';
 import ModalProveedorReabasto from '../components/ProveedorReabasto.jsx';
 import ListaProveedor from '../components/ListaProveedor.jsx';
 import ProductosPorAprobar from '../components/ProductosPorAprobar.jsx';
+import ProveedorApp from '../components/ProveedorApp.jsx';
 
 const ROLES_ESCRITURA = ['SUPER_ADMIN', 'ADMIN_PAIS', 'ADMIN'];
 
@@ -770,7 +771,13 @@ function TabProveedores({ puedeEscribir, onIrAprobar, onCambioAprobar }) {
           { id: 'Nombre', titulo: 'Proveedor', ordenable: true, render: p => (
             <div className="min-w-[12rem]">
               <p className="font-semibold text-gray-800 flex items-center gap-2">
+                {p.LogoURL && <img src={`${API_ORIGIN}${p.LogoURL}`} alt="" className="w-6 h-6 rounded object-contain border border-gray-100" />}
                 {p.Nombre}
+                {!!p.PublicarApp && (
+                  <span className="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full font-bold" title="Sale en la app VIDA Compras">
+                    En la app{p.Destacado ? ' · clave' : ''}
+                  </span>
+                )}
                 {p.Status === 'INACTIVO' && (
                   <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">Inactivo</span>
                 )}
@@ -811,6 +818,11 @@ function TabProveedores({ puedeEscribir, onIrAprobar, onCambioAprobar }) {
                 title="Productos del proveedor"
                 className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-vida-blue">
                 <Package size={16}/>
+              </button>
+              <button onClick={() => setModal({ tipo: 'app', proveedor: p })}
+                title="En la app: logo, proveedor clave, local o nacional y revista" aria-label={`${p.Nombre} en la app`}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-vida-blue">
+                <Smartphone size={16}/>
               </button>
               <button onClick={() => setModal({ tipo: 'reabasto', proveedor: p })}
                 title="Reabasto VIDA: comisión, portal y sucursales" aria-label={`Reabasto VIDA de ${p.Nombre}`}
@@ -857,6 +869,9 @@ function TabProveedores({ puedeEscribir, onIrAprobar, onCambioAprobar }) {
         <ListaProveedor proveedor={modal.proveedor} onClose={() => setModal(null)}
           onCargado={() => { cargar(page); onCambioAprobar?.(); }}
           onIrAprobar={() => { setModal(null); onIrAprobar?.(); }} />
+      )}
+      {modal?.tipo === 'app' && (
+        <ProveedorApp proveedor={modal.proveedor} onClose={() => setModal(null)} onGuardado={() => cargar(page)} />
       )}
       {modal?.tipo === 'reabasto' && (
         <ModalProveedorReabasto proveedor={modal.proveedor} onClose={() => setModal(null)} />

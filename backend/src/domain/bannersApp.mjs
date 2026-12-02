@@ -7,6 +7,11 @@
 // en el panel o, si no hay, la primera promoción vigente.
 
 export const ACCIONES_BANNER = ['OFERTAS', 'PRODUCTO', 'CATEGORIA', 'CLUB', 'TIENDAS', 'URL', 'NINGUNA'];
+// Dónde sale cada anuncio (tarea 31, sql/70):
+//   CARRUSEL: el carrusel del inicio · APERTURA: a pantalla completa al abrir la
+//   app, sin precio · FLASH: a pantalla completa, de vez en cuando, mientras se
+//   navega · ALIADO: en la sección «Aliados» (gremiales y patrocinantes)
+export const UBICACIONES_BANNER = ['CARRUSEL', 'APERTURA', 'FLASH', 'ALIADO'];
 // Colores VIDA para las tarjetas automáticas (texto blanco encima)
 const COLORES_AUTO = ['#001034', '#0C2A5E', '#1A6A9A', '#1F7A3F'];
 
@@ -63,15 +68,21 @@ export function bannerSubido(b) {
     Accion: ACCIONES_BANNER.includes(b.Accion) ? b.Accion : 'NINGUNA',
     Destino: b.Destino ?? null,
     EsPromoDelDia: !!b.EsPromoDelDia,
+    Ubicacion: UBICACIONES_BANNER.includes(b.Ubicacion) ? b.Ubicacion : 'CARRUSEL',
     Automatico: false,
   };
 }
 
 export function armarInicio(subidos = [], promos = []) {
-  const propios = subidos.map(bannerSubido);
+  const todos = subidos.map(bannerSubido);
+  const de = (u) => todos.filter((b) => b.Ubicacion === u);
+  const propios = de('CARRUSEL');
   const auto = promos.map((p, i) => bannerDePromo(p, i));
   const promoDelDia = propios.find((b) => b.EsPromoDelDia) || auto[0] || null;
-  return { banners: [...propios, ...auto].slice(0, 10), promoDelDia };
+  return {
+    banners: [...propios, ...auto].slice(0, 10), promoDelDia,
+    apertura: de('APERTURA'), flash: de('FLASH'), aliados: de('ALIADO'),
+  };
 }
 
 const fechaValida = (s) => s == null || s === '' || (/^\d{4}-\d{2}-\d{2}$/.test(String(s)) && !Number.isNaN(Date.parse(s)));
@@ -107,6 +118,7 @@ export function validarBanner(body = {}) {
       FechaInicio: body.FechaInicio || null,
       FechaFin: body.FechaFin || null,
       Status: body.Status === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO',
+      Ubicacion: UBICACIONES_BANNER.includes(String(body.Ubicacion || '').toUpperCase()) ? String(body.Ubicacion).toUpperCase() : 'CARRUSEL',
     },
   };
 }

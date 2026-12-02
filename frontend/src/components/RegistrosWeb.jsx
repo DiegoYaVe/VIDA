@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Search, Mail, MessageCircle, RefreshCw, Inbox } from 'lucide-react';
 import api from '../services/api.js';
 
-const INTERES = { tienda: 'Abrir una Tienda VIDA', proveedor: 'Ser proveedor o aliado', inversion: 'Invertir / asociarme', info: 'Información general' };
+const INTERES = { tienda: 'Abrir una Tienda VIDA', asesor: 'Ser asesor comercial (punto de venta)', proveedor: 'Ser proveedor o aliado', inversion: 'Invertir / asociarme', info: 'Información general' };
 const ESTADOS = {
   NUEVO:      { label: 'Nuevo', color: 'bg-blue-100 text-blue-700' },
   CONTACTADO: { label: 'Contactado', color: 'bg-amber-100 text-amber-700' },

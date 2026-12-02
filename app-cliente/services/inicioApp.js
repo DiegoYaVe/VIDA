@@ -6,7 +6,8 @@ import api from './api';
 import useAuthStore from '../store/authStore';
 
 const VIGENCIA_MS = 60 * 1000;
-const VACIO = { banners: [], promoDelDia: null, contacto: { canales: [], app: { android: null, ios: null } } };
+// apertura / flash / aliados: anuncios a pantalla completa y de aliados (tarea 31)
+const VACIO = { banners: [], promoDelDia: null, apertura: [], flash: [], aliados: [], contacto: { canales: [], app: { android: null, ios: null } } };
 let cache = null; // { t, promesa }
 
 export function cargarInicio({ forzar = false } = {}) {
