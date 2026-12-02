@@ -244,6 +244,7 @@ rem ========================================================================
 rem Toma las credenciales del destino (%1 = BACKEND, PANEL o WEB). Si no hay
 rem valores propios de ese destino, usa los generales.
 :credenciales
+set "SITIO=%1"
 set "H=!FTP_HOST_%1!"
 set "U=!FTP_USUARIO_%1!"
 set "P=!FTP_PASSWORD_%1!"
@@ -265,15 +266,15 @@ rem Sincroniza una carpeta local contra el FTP.
 rem   %1 carpeta local   %2 carpeta remota   %3 mascara   %4 switches extra
 :sincronizar
 if not defined H (
-  echo [ERROR] Falta FTP_HOST en publicar.env
+  echo [ERROR] Falta FTP_HOST_!SITIO! ^(o FTP_HOST^) en publicar.env
   exit /b 1
 )
 if not defined U (
-  echo [ERROR] Falta FTP_USUARIO en publicar.env
+  echo [ERROR] Falta FTP_USUARIO_!SITIO! en publicar.env: escribe el usuario FTP despues del signo =
   exit /b 1
 )
 if not defined P if not defined PA (
-  echo [ERROR] Falta FTP_PASSWORD ^(o FTP_PASSWORD_ARCHIVO^) en publicar.env
+  echo [ERROR] Falta FTP_PASSWORD_!SITIO! en publicar.env: escribe la contrasena FTP despues del signo =
   exit /b 1
 )
 set "OPCIONES=-criteria=either"

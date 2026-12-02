@@ -38,7 +38,7 @@ Cada una indica de dónde salió y su estado.
 | 31 | **Publicidad al abrir la app**: flyer de productos VIDA (ej. «Agua VIDA purificada, ya disponible en todas nuestras tiendas»), sin precio, y anuncios de **aliados gremiales y patrocinantes** (farmacias y otros) después del logo y el eslogan de VIDA | Lila (28 nov y 1 dic 2026) | **Programada** (2 dic): anuncio al abrir, flash y Aliados · requiere build nuevo de la app |
 | 32 | **Precios y promociones del panel que se reflejen solos en la app** | Audio transcrito (1 dic 2026) | **Anotada · por aclarar** |
 | 33 | **Notificaciones rojas en el menú lateral**: un contador flotante encima del ícono de cada módulo que necesita atención (stock bajo, promociones activas, pedidos, repartidores, reportes, reabasto, Academia) | Observaciones del equipo (1 dic 2026) | **Programada** (1 dic): contadores rojos en el menú · falta decidir qué avisa Reportes |
-| 34 | **Precios: la tienda solo cambia el precio de SUS productos**, nunca los del catálogo de VIDA | Diego y Oscar (1 dic 2026) | **Programada** (1 dic): precios de VIDA bloqueados para las tiendas · sin publicar |
+| 34 | **Precios: la tienda solo cambia el precio de SUS productos**, nunca los del catálogo de VIDA | Diego y Oscar (1 dic 2026) | **Publicada** (2 dic): precios de VIDA bloqueados para las tiendas |
 | 35 | **Corregir el manual de Producto PLUS y Producto Estrella** según la revisión del equipo | Revisión del equipo (1 dic 2026) | **Anotada** · depende de la 36 |
 | 36 | **Redefinir el Producto PLUS:** uno por tienda, creado y diseñado por el empresario, con su costo de producción; no es «el de mayor ganancia» | Mensaje del 28 nov 2026 + revisión del manual | **Anotada · cambia lo programado** en las tareas 6, 7, 13 y el Plan PLUS |
 | 37 | **Pedido de la tienda directo al proveedor: la Matriz no es intermediaria** | Mensaje del 28 nov 2026 | **Anotada · contradice las tareas 24 y 27: hay que aclararlo** |
@@ -50,14 +50,14 @@ Cada una indica de dónde salió y su estado.
 | 43 | **Consumo local por estado en la app:** «Consumo local Monagas» con el mapa del estado y lo que se vende ahí, igual Guárico, y «Consume lo nuestro» para toda Venezuela | Lila (28 nov 2026) | **Programada** (2 dic): Consumo local por estado y Lo nuestro · requiere build nuevo de la app · el mapa del estado queda pendiente |
 | 44 | **Guía para VIDA de cómo publicar** promociones, productos, banners y anuncios con los módulos nuevos («cómo enlazo todo desde el sistema») | Equipo (1 dic 2026) | **Hecha** (2 dic): guía en PDF dentro del panel (Precios → Banners de la app) |
 | 45 | **Tutorial dentro de la app de cómo pedir**, al entrar, para que no sea confuso | Lila (1 dic 2026) | **Programada** (2 dic): tutorial «¿Cómo pedir?» · requiere build nuevo de la app |
-| 46 | **QR para descargar las apps** (que lleve a Play Store o App Store según el teléfono) | Diego (1 dic 2026) | **Hecha** (2 dic): enlace inteligente y QR · falta publicar la web |
+| 46 | **QR para descargar las apps** (que lleve a Play Store o App Store según el teléfono) | Diego (1 dic 2026) | **Hecha y publicada** (2 dic): comercializadoravida.com/app/ y /repartidor/ con QR |
 | 47 | **Mapas funcionando bien y en tiempo real, sin Google: la mejor opción gratuita** | Diego (1 dic 2026) | **Programada** (2 dic) en el panel: mapas sin Google · faltan las apps y el OSRM propio |
 | 48 | **Que las tiendas puedan vender por la app** (canal comercial B2B: gestionar su catálogo, recibir pedidos y vender por la app) | Documento «Cosas por mejorar» (1 dic 2026) | **Anotada · por aclarar** |
 | 49 | **Buscador de la app por producto, tienda, zona, producto PLUS y promoción** | Documento «Cosas por mejorar» (1 dic 2026) | **Programada** (2 dic): buscador de toda la app · requiere build nuevo de la app |
 | 50 | **Redes sociales y contacto de VIDA en la app** (Instagram y teléfono de VIDA) | Diego y documento «Cosas por mejorar» (1 dic 2026) | **Datos cargados** (1 dic) · falta el build de la app para que se vea |
 | 51 | **Catálogo de proveedores tipo revista** (como la revista de Farmatodo): por proveedor, hojas que se pasan; se sube como revista o como flyer. Una pestaña más junto a «Consumo local» y «Lo nuestro» | Lila (29 nov 2026) | **Programada** (2 dic): revistas y flyers de proveedores · requiere build nuevo de la app |
 | 52 | **Cuentas por cobrar y pagar: quitar los plazos y vencimientos** (ya no hay crédito) y revisar que esas cuentas queden en las tiendas | Oscar (30 nov 2026) | **Programada** (1 dic): sin vencimiento en la mercancía; la mensualidad sí vence |
-| 53 | **Página web:** versión al día (la de Israel + lo nuestro), registro que se guarda y avisa a cada SUPER_ADMIN, opción **«Asesor comercial»**, Instagram | Equipo (1 dic 2026) | **Programada** (1 dic) · migración 69 aplicada · falta publicar (`publicar.bat web`) |
+| 53 | **Página web:** versión al día (la de Israel + lo nuestro), registro que se guarda y avisa a cada SUPER_ADMIN, opción **«Asesor comercial»**, Instagram | Equipo (1 dic 2026) | **Publicada** (2 dic): web al día, registro a la base y aviso a los SUPER_ADMIN |
 
 ---
 
